@@ -2,27 +2,111 @@
 @using TiendaRopa.Servicio
 @rendermode InteractiveServer
 @inject UsuarioAdminService Servicio
+@inject IJSRuntime JS
 
-<h3>Administradores</h3>
+<div class="container-fluid mt-4">
+    <div class="d-flex justify-content-between align-items-center page-heading mb-3">
+        <h2 class="page-title">Gestión de Administradores</h2>
+    </div>
 
-<input @bind="email" placeholder="Email de la cuenta" />
-<button @onclick="Promover">Dar rol de administrador</button>
-<button @onclick="Quitar">Quitar rol de administrador</button>
-<p>@mensaje</p>
+    @if (usuarios is null)
+    {
+        <div class="text-center my-5">
+            <div class="spinner-border text-primary" role="status"></div>
+            <p class="mt-2">Cargando usuarios...</p>
+        </div>
+    }
+    else if (usuarios.Count == 0)
+    {
+        <div class="alert alert-info text-center">No hay usuarios registrados.</div>
+    }
+    else
+    {
+        <div class="table-responsive tabla-fb">
+            <table class="table table-striped table-hover align-middle shadow-sm">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Nombre</th>
+                        <th>Apellido</th>
+                        <th>Mail</th>
+                        <th class="text-center">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var usuario in usuarios)
+                    {
+                        <tr>
+                            <td class="fw-bold">@(string.IsNullOrWhiteSpace(usuario.Nombre) ? "—" : usuario.Nombre)</td>
+                            <td>@(string.IsNullOrWhiteSpace(usuario.Apellido) ? "—" : usuario.Apellido)</td>
+                            <td>@usuario.Email</td>
+                            <td class="text-center">
+                                @if (usuario.EsAdmin)
+                                {
+                                    <button class="btn btn-danger btn-sm" disabled="@procesando" @onclick="() => CambiarRol(usuario)">
+                                        Quitar rol de administrador
+                                    </button>
+                                }
+                                else
+                                {
+                                    <button class="btn btn-primary btn-sm" disabled="@procesando" @onclick="() => CambiarRol(usuario)">
+                                        Dar rol de administrador
+                                    </button>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(mensaje))
+    {
+        <div class="alert @(error ? "alert-danger" : "alert-success") mt-3" role="status">@mensaje</div>
+    }
+</div>
 
 @code {
-    private string email = "";
+    private IReadOnlyList<UsuarioAdminDto>? usuarios;
     private string? mensaje;
+    private bool error;
+    private bool procesando;
 
-    private async Task Promover()
+    protected override async Task OnInitializedAsync()
     {
-        var (ok, error) = await Servicio.HacerAdminAsync(email.Trim());
-        mensaje = ok ? "Listo: la cuenta ahora es administradora." : error;
+        await CargarUsuarios();
     }
 
-    private async Task Quitar()
+    private async Task CargarUsuarios()
     {
-        var (ok, error) = await Servicio.QuitarAdminAsync(email.Trim());
-        mensaje = ok ? "Listo: la cuenta ya no es administradora." : error;
+        usuarios = await Servicio.ListarUsuariosAsync();
+    }
+
+    private async Task CambiarRol(UsuarioAdminDto usuario)
+    {
+        var accion = usuario.EsAdmin ? "quitado" : "concedido";
+        var texto = usuario.EsAdmin
+            ? $"¿Está seguro de quitarle el rol de administrador a {usuario.Email}? Esto le quitará permiso para modificar productos, precios, clientes, etc. ¿Confirmar?"
+            : $"¿Está seguro de concederle el rol de administrador a {usuario.Email}? Esto le dará permiso para modificar productos, precios, clientes, etc. ¿Confirmar?";
+
+        if (!await JS.InvokeAsync<bool>("confirm", texto))
+            return;
+
+        procesando = true;
+        mensaje = null;
+        var resultado = usuario.EsAdmin
+            ? await Servicio.QuitarAdminAsync(usuario.Id)
+            : await Servicio.HacerAdminAsync(usuario.Email);
+
+        error = !resultado.Ok;
+        mensaje = resultado.Ok
+            ? $"Se ha {accion} el rol de administrador correctamente."
+            : resultado.Error;
+
+        if (resultado.Ok)
+            await CargarUsuarios();
+
+        procesando = false;
     }
 }
+

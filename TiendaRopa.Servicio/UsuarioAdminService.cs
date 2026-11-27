@@ -1,13 +1,32 @@
 ﻿using Microsoft.AspNetCore.Identity;
-using System;
-using System.Collections.Generic;
-using System.Text;
+using Microsoft.EntityFrameworkCore;
 using TiendaRopa.BD.Datos;
 
 namespace TiendaRopa.Servicio
 {
     public class UsuarioAdminService(UserManager<ApplicationUser> userManager)
     {
+        public async Task<IReadOnlyList<UsuarioAdminDto>> ListarUsuariosAsync()
+        {
+            var usuarios = await userManager.Users
+                .Include(u => u.Cliente)
+                .OrderBy(u => u.Email)
+                .ToListAsync();
+
+            var resultado = new List<UsuarioAdminDto>(usuarios.Count);
+            foreach (var usuario in usuarios)
+            {
+                resultado.Add(new UsuarioAdminDto(
+                    usuario.Id,
+                    usuario.Cliente?.Nombre ?? string.Empty,
+                    usuario.Cliente?.Apellido,
+                    usuario.Email ?? string.Empty,
+                    await userManager.IsInRoleAsync(usuario, "Admin")));
+            }
+
+            return resultado;
+        }
+
         public async Task<(bool Ok, string? Error)> HacerAdminAsync(string email)
         {
             var user = await userManager.FindByEmailAsync(email);
@@ -18,7 +37,7 @@ namespace TiendaRopa.Servicio
             var r = await userManager.AddToRoleAsync(user, "Admin");
             if (!r.Succeeded) return (false, string.Join("; ", r.Errors.Select(e => e.Description)));
 
-            await userManager.UpdateSecurityStampAsync(user); // obliga a refrescar sus roles
+            await userManager.UpdateSecurityStampAsync(user);
             return (true, null);
         }
 
@@ -37,4 +56,7 @@ namespace TiendaRopa.Servicio
             return (true, null);
         }
     }
+
+    public sealed record UsuarioAdminDto(string Id, string Nombre, string? Apellido, string Email, bool EsAdmin);
 }
+
