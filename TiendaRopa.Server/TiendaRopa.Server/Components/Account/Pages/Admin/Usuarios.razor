@@ -1,4 +1,6 @@
 ﻿@page "/admin/usuarios"
+@attribute [Authorize(Roles = "Admin")]
+@using Microsoft.AspNetCore.Authorization
 @using TiendaRopa.Servicio
 @rendermode InteractiveServer
 @inject UsuarioAdminService Servicio
