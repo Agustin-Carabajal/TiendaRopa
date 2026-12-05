@@ -1,0 +1,143 @@
+@page "/admin/caja"
+@rendermode InteractiveAuto
+@using System.Globalization
+@using System.Text.Json
+@using Microsoft.JSInterop
+@using TiendaRopa.Shared.DTO.Venta
+@using TiendaRopa.Servicio.ServiciosHttp
+@inject IHttpServicio Http
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+<PageTitle>Caja | TiendaRopa</PageTitle>
+
+<div class="container py-4" style="max-width: 1100px">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div><span class="text-uppercase text-muted small">Administración</span><h1 class="h2 mb-0">Caja</h1></div>
+        <button class="btn btn-outline-primary" @onclick="CargarMovimientos" disabled="@cargando">Actualizar movimientos</button>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(error)) { <div class="alert alert-danger">@error</div> }
+    @if (!string.IsNullOrWhiteSpace(mensaje)) { <div class="alert alert-success">@mensaje</div> }
+
+    <div class="card shadow-sm mb-4"><div class="card-body">
+        @if (apertura is null)
+        {
+            <h2 class="h5">Abrir caja</h2>
+            <p class="text-muted">Ingresá el efectivo disponible al comienzo del turno.</p>
+            <div class="row g-3 align-items-end">
+                <div class="col-sm-6 col-md-4"><label class="form-label" for="montoInicial">Monto inicial (ARS)</label>
+                    <div class="input-group"><span class="input-group-text">$</span><input id="montoInicial" class="form-control" type="number" min="0" step="0.01" @bind="montoInicial" /></div></div>
+                <div class="col-auto"><button class="btn btn-primary" @onclick="AbrirCaja" disabled="@(!listo)">Abrir caja</button></div>
+            </div>
+        }
+        else
+        {
+            <div class="d-flex flex-wrap justify-content-between gap-3 align-items-start">
+                <div><span class="badge text-bg-success mb-2">Caja abierta</span><h2 class="h5">Turno iniciado @apertura.FechaApertura.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</h2>
+                    <p class="text-muted mb-0">Los ingresos se suman al monto inicial para calcular el efectivo esperado.</p></div>
+                <button class="btn btn-danger" @onclick="CerrarCaja">Cerrar caja</button>
+            </div>
+            <div class="row g-3 mt-2">
+                <div class="col-md-4"><div class="border rounded p-3 h-100"><div class="text-muted small">Al abrir</div><div class="fs-4 fw-semibold">@Pesos(apertura.MontoApertura)</div></div></div>
+                <div class="col-md-4"><div class="border rounded p-3 h-100"><div class="text-muted small">Ingresos del día</div><div class="fs-4 fw-semibold text-success">+ @Pesos(TotalMovimientos)</div></div></div>
+                <div class="col-md-4"><div class="border rounded p-3 h-100"><div class="text-muted small">Efectivo esperado</div><div class="fs-4 fw-semibold">@Pesos(apertura.MontoApertura + TotalMovimientos)</div></div></div>
+            </div>
+        }
+    </div></div>
+
+    <section class="mb-5">
+        <div class="d-flex justify-content-between align-items-center mb-3"><h2 class="h4 mb-0">Movimientos del día</h2><span class="text-muted">@DateTime.Today.ToString("dd/MM/yyyy")</span></div>
+        @if (cargando) { <p class="text-muted">Cargando movimientos…</p> }
+        else if (movimientos.Count == 0) { <div class="alert alert-light border">Todavía no hay ventas presenciales ni pagos de cuenta corriente registrados hoy.</div> }
+        else
+        {
+            <div class="table-responsive"><table class="table table-hover align-middle">
+                <thead class="table-light"><tr><th>Hora</th><th>Movimiento</th><th>Cliente</th><th>Medio</th><th class="text-end">Ingreso</th></tr></thead>
+                <tbody>@foreach (var item in movimientos)
+                { <tr><td>@item.Fecha.ToLocalTime().ToString("HH:mm")</td><td>@item.Concepto</td><td>@item.Cliente</td><td>@item.Medio</td><td class="text-end text-success">+ @Pesos(item.Monto)</td></tr> }</tbody>
+                <tfoot><tr class="table-light fw-semibold"><td colspan="4">Total de ingresos</td><td class="text-end">@Pesos(TotalMovimientos)</td></tr></tfoot>
+            </table></div>
+        }
+    </section>
+
+    <section><h2 class="h4 mb-3">Historial de cajas cerradas</h2>
+        @if (historial.Count == 0) { <p class="text-muted">Los cierres realizados en este navegador aparecerán acá.</p> }
+        else
+        {
+            <div class="table-responsive"><table class="table table-striped align-middle">
+                <thead><tr><th>Apertura</th><th>Cierre</th><th class="text-end">Al abrir</th><th class="text-end">Ganado</th><th class="text-end">Al cerrar</th></tr></thead>
+                <tbody>@foreach (var cierre in historial.OrderByDescending(x => x.FechaCierre))
+                { <tr><td>@cierre.FechaApertura.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td><td>@cierre.FechaCierre.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td><td class="text-end">@Pesos(cierre.MontoApertura)</td><td class="text-end text-success">@Pesos(cierre.Ganado)</td><td class="text-end fw-semibold">@Pesos(cierre.MontoCierre)</td></tr> }</tbody>
+            </table></div>
+        }
+    </section>
+</div>
+
+@code {
+    private const string ClaveHistorial = "tiendaropa.caja.historial.v1";
+    private IJSObjectReference? modulo;
+    private List<CajaMovimientoDTO> movimientos = new();
+    private List<CajaCierreDTO> historial = new();
+    private CajaCierreDTO? apertura;
+    private decimal montoInicial;
+    private bool cargando = true;
+    private bool listo;
+    private string? error;
+    private string? mensaje;
+    private decimal TotalMovimientos => movimientos.Sum(m => m.Monto);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        modulo = await JS.InvokeAsync<IJSObjectReference>("import", "./Pages/Caja/Caja.razor.js");
+        var datos = await modulo.InvokeAsync<string?>("leer", ClaveHistorial);
+        if (!string.IsNullOrWhiteSpace(datos))
+        {
+            var estado = JsonSerializer.Deserialize<EstadoCaja>(datos);
+            if (estado is not null) { historial = estado.Historial ?? new(); apertura = estado.Apertura; }
+        }
+        listo = true;
+        await CargarMovimientos();
+        StateHasChanged();
+    }
+
+    private async Task CargarMovimientos()
+    {
+        cargando = true; error = null;
+        var fecha = DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var respuesta = await Http.Get<List<CajaMovimientoDTO>>($"api/Caja/movimientos?fecha={fecha}");
+        if (respuesta.Error) { error = await respuesta.ObtenerMensajeAsync(); movimientos = new(); }
+        else movimientos = respuesta.Respuesta ?? new();
+        cargando = false;
+    }
+
+    private async Task AbrirCaja()
+    {
+        if (montoInicial < 0) { error = "El monto inicial no puede ser negativo."; return; }
+        error = null; mensaje = null;
+        apertura = new CajaCierreDTO { FechaApertura = DateTime.UtcNow, MontoApertura = montoInicial };
+        await GuardarHistorial();
+        mensaje = "Caja abierta correctamente.";
+    }
+
+    private async Task CerrarCaja()
+    {
+        if (apertura is null) return;
+        var cierre = new CajaCierreDTO { FechaApertura = apertura.FechaApertura, FechaCierre = DateTime.UtcNow,
+            MontoApertura = apertura.MontoApertura, Ganado = TotalMovimientos, MontoCierre = apertura.MontoApertura + TotalMovimientos };
+        historial.Add(cierre); apertura = null; montoInicial = 0;
+        await GuardarHistorial();
+        mensaje = "Caja cerrada. El resumen quedó guardado en el historial.";
+    }
+
+    private async Task GuardarHistorial()
+    {
+        if (modulo is not null) await modulo.InvokeVoidAsync("guardar", ClaveHistorial,
+            JsonSerializer.Serialize(new EstadoCaja { Apertura = apertura, Historial = historial }));
+    }
+
+    private static string Pesos(decimal valor) => valor.ToString("C2", CultureInfo.GetCultureInfo("es-AR"));
+    public async ValueTask DisposeAsync() { if (modulo is not null) await modulo.DisposeAsync(); }
+    private sealed class EstadoCaja { public CajaCierreDTO? Apertura { get; set; } public List<CajaCierreDTO>? Historial { get; set; } = new(); }
+}

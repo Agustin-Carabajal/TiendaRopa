@@ -15,4 +15,5 @@ public class VentaMostrarDTO
     public List<string> Marcas { get; set; } = new();
     public decimal MontoCuentaCorriente { get; set; }
     public int CantidadArticulos { get; set; }
+    public EstadoEnvio? EstadoEnvio { get; set; }
 }

@@ -11,7 +11,7 @@
 @inject IJSRuntime js
 
 <div class="d-flex justify-content-between align-items-center page-heading mb-3">
-    <h3 class="page-title">Ventas presenciales</h3>
+    <h3 class="page-title">Historial de ventas</h3>
     <button class="btn btn-primary" @onclick="NuevaVenta">Nueva Venta</button>
 </div>
 @if (!string.IsNullOrWhiteSpace(errorPagina))
@@ -36,7 +36,15 @@
             <label class="form-label">Hasta</label>
             <input class="form-control" type="date" @bind="hasta" />
         </div>
-        <div class="col-md-4">
+        <div class="col-md-2">
+            <label class="form-label">Canal</label>
+            <select class="form-select" @bind="canalFiltro">
+                <option value="">Todas</option>
+                <option value="Presencial">Presenciales</option>
+                <option value="Web">Web</option>
+            </select>
+        </div>
+        <div class="col-md-2">
             <button class="btn btn-outline-primary me-2" @onclick="CargarVentas">Filtrar</button>
             <button class="btn btn-outline-secondary" @onclick="LimpiarFiltros">Limpiar</button>
         </div>
@@ -62,12 +70,14 @@ else
                 <tr>
                     <th>N°</th>
                     <th>Fecha</th>
+                    <th>Canal</th>
                     <th>Cliente</th>
                     <th>Marcas</th>
                     <th>Pagos</th>
                     <th class="text-end">Artículos</th>
                     <th class="text-end">Total</th>
                     <th>Estado</th>
+                    <th>Estado envío</th>
                     <th></th>
                 </tr>
             </thead>
@@ -78,6 +88,7 @@ else
                     <tr class="@(anulada ? "text-muted" : "")">
                         <td>@v.Id</td>
                         <td>@v.FechaHora.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                        <td>@(v.Canal == CanalVenta.Web ? "Web" : "Presencial")</td>
                         <td>@v.Cliente</td>
                         <td>@(v.Marcas.Count == 0 ? "Sin marca" : string.Join(", ", v.Marcas))</td>
                         <td>@ResumenPagos(v.Pagos, v.MontoCuentaCorriente)</td>
@@ -86,6 +97,7 @@ else
                         <td>
                             <span class="badge @(anulada ? "bg-secondary" : "bg-success")">@v.Estado</span>
                         </td>
+                        <td>@EstadoEnvioTexto(v.EstadoEnvio, v.Canal)</td>
                         <td>
                             <button class="btn btn-sm btn-outline-primary" @onclick="() => VerDetalles(v.Id)">Ver Detalles</button>
                         </td>
@@ -94,7 +106,7 @@ else
             </tbody>
             <tfoot>
                 <tr class="table-light fw-bold">
-                    <td colspan="6" class="text-end">Total (sin anuladas)</td>
+                    <td colspan="7" class="text-end">Total (sin anuladas)</td>
                     <td class="text-end">$@TotalVendido.ToString("N2")</td>
                     <td colspan="2"></td>
                 </tr>
@@ -148,6 +160,18 @@ else
                             <div class="col-12 mt-2">
                                 <b>Pagos:</b> @ResumenPagos(ventaActual.Pagos, ventaActual.MontoCuentaCorriente)
                             </div>
+                            <div class="col-12 mt-2">
+                                <b>Entrega:</b> @(ventaActual.Canal == CanalVenta.Web ? "Venta web" : "Retiro / venta presencial")
+                                @if (ventaActual.Canal == CanalVenta.Web)
+                                {
+                                    <span> · <b>Estado de envío:</b> @EstadoEnvioTexto(ventaActual.EstadoEnvio, ventaActual.Canal)</span>
+                                    @if (!string.IsNullOrWhiteSpace(ventaActual.DireccionEnvio))
+                                    {
+                                        <span> · <b>Dirección:</b> @ventaActual.DireccionEnvio</span>
+                                    }
+                                    <span> · <b>Costo:</b> $@ventaActual.CostoEnvio.ToString("N2")</span>
+                                }
+                            </div>
                         </div>
 
                         <div class="table-responsive">
@@ -160,6 +184,7 @@ else
                                         <th>Código</th>
                                         <th class="text-end">Cantidad</th>
                                         <th class="text-end">Precio unitario</th>
+                                        <th class="text-end">Descuento</th>
                                         <th class="text-end">Subtotal</th>
                                     </tr>
                                 </thead>
@@ -173,13 +198,19 @@ else
                                             <td>@d.CodVariante</td>
                                             <td class="text-end">@d.Cantidad</td>
                                             <td class="text-end">$@d.PrecioUnitario.ToString("N2")</td>
+                                            <td class="text-end">@(d.DescuentoPorcentaje > 0 ? $"{d.DescuentoPorcentaje:N2}% (-${d.ImporteDescuento:N2})" : "—")</td>
                                             <td class="text-end">$@d.Subtotal.ToString("N2")</td>
                                         </tr>
                                     }
                                 </tbody>
                             </table>
                         </div>
-                        <h5 class="text-end">Total: $@ventaActual.Monto.ToString("N2")</h5>
+                        <h5 class="text-end">Productos: $@ventaActual.Monto.ToString("N2")</h5>
+                        @if (ventaActual.CostoEnvio > 0)
+                        {
+                            <h6 class="text-end">Envío: $@ventaActual.CostoEnvio.ToString("N2")</h6>
+                            <h5 class="text-end">Total con envío: $@((ventaActual.Monto + ventaActual.CostoEnvio).ToString("N2"))</h5>
+                        }
                     }
                     else
                     {
@@ -207,45 +238,6 @@ else
                             </div>
                         </div>
 
-                        <hr />
-                        <h6>Medios de pago</h6>
-                        @if (metodosPago.Count == 0)
-                        {
-                            <div class="alert alert-warning">
-                                No hay métodos de pago configurados. Puede usar cuenta corriente o cargar métodos de pago.
-                            </div>
-                        }
-                        <div class="row g-2">
-                            @foreach (var p in metodosPago)
-                            {
-                                var lineaPago = pagosSeleccionados.FirstOrDefault(x => x.PagoId == p.Id);
-                                <div class="col-md-6">
-                                    <div class="border rounded p-2">
-                                        <div class="form-check">
-                                            <input class="form-check-input" type="checkbox" checked="@(lineaPago != null)" @onchange="e => SeleccionarPago(p.Id, e)" />
-                                            <label class="form-check-label">@p.Tipo</label>
-                                        </div>
-                                        @if (lineaPago != null)
-                                        {
-                                            <label class="form-label mt-2">Importe</label>
-                                            <input class="form-control" type="number" min="0.01" step="0.01" @bind="lineaPago.Monto" />
-                                        }
-                                    </div>
-                                </div>
-                            }
-                        </div>
-
-                        <div class="row mt-2">
-                            <div class="col-md-6">
-                                <label class="form-label">Importe a cuenta corriente</label>
-                                <input class="form-control" type="number" min="0" step="0.01" @bind="montoCuentaCorriente" />
-                            </div>
-                            <div class="col-md-6 align-self-end">
-                                <span class="text-muted">Asignado: $@ImporteAsignado.ToString("N2") · Falta: $@ImportePendiente.ToString("N2")</span>
-                            </div>
-                        </div>
-
-                        <hr />
                         <h6>Agregar artículos</h6>
                         <div class="row g-2 align-items-end">
                             <div class="col-12 col-lg-4">
@@ -376,6 +368,52 @@ else
                             </div>
                             <h5 class="text-end">Total: $@Total.ToString("N2")</h5>
                         }
+
+                        <hr />
+                        <div class="row g-2 my-3">
+                            <div class="col-md-4"><div class="border rounded p-3 h-100"><div class="text-muted">Pagando ahora</div><div class="fs-4 fw-bold">$@ImportePagado.ToString("N2")</div></div></div>
+                            <div class="col-md-4"><div class="border rounded p-3 h-100"><div class="text-muted">Total de la venta</div><div class="fs-4 fw-bold">$@Total.ToString("N2")</div></div></div>
+                            <div class="col-md-4"><div class="border rounded p-3 h-100"><div class="text-muted">Falta asignar</div><div class="fs-4 fw-bold">$@ImportePendiente.ToString("N2")</div></div></div>
+                        </div>
+                        <h6>Medios de pago</h6>
+                        @if (metodosPago.Count == 0)
+                        {
+                            <div class="alert alert-warning">
+                                No hay métodos de pago configurados. Puede usar cuenta corriente o cargar métodos de pago.
+                            </div>
+                        }
+                        <div class="row g-2">
+                            @foreach (var p in metodosPago)
+                            {
+                                var lineaPago = pagosSeleccionados.FirstOrDefault(x => x.PagoId == p.Id);
+                                <div class="col-md-6">
+                                    <div class="border rounded p-2">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" checked="@(lineaPago != null)" @onchange="e => SeleccionarPago(p.Id, e)" />
+                                            <label class="form-check-label">@p.Tipo</label>
+                                        </div>
+                                        @if (lineaPago != null)
+                                        {
+                                            <label class="form-label mt-2">Importe</label>
+                                            <input class="form-control" type="number" min="0.01" step="0.01" @bind="lineaPago.Monto" />
+                                        }
+                                    </div>
+                                </div>
+                            }
+                        </div>
+
+                        <div class="row mt-2">
+                            <div class="col-md-6">
+                                <label class="form-label">Importe a cuenta corriente</label>
+                                <input class="form-control" type="number" min="0" step="0.01" @bind="montoCuentaCorriente" />
+                            </div>
+                            <div class="col-md-6 align-self-end">
+                                <span class="text-muted">Asignado: $@ImporteAsignado.ToString("N2") · Falta: $@ImportePendiente.ToString("N2")</span>
+                            </div>
+                        </div>
+
+                        <hr />
+
                     }
                 </div>
                 <div class="modal-footer">
@@ -425,10 +463,12 @@ else
     private string? errorModal;
     private string? mensaje;
     private string nombreCliente = string.Empty;
-    private DateTime? desde;
-    private DateTime? hasta;
+    private DateTime? desde = DateTime.Today;
+    private DateTime? hasta = DateTime.Today;
+    private string canalFiltro = string.Empty;
 
     private decimal Total => lineas.Sum(linea => linea.Subtotal);
+    private decimal ImportePagado => pagosSeleccionados.Sum(pago => pago.Monto);
     private decimal ImporteAsignado => pagosSeleccionados.Sum(pago => pago.Monto) + montoCuentaCorriente;
     private decimal ImportePendiente => Math.Max(0, Total - ImporteAsignado);
     private IEnumerable<VentaMostrarDTO> VentasFiltradas => ventas.Where(venta =>
@@ -491,7 +531,10 @@ else
     {
         cargando = true;
         errorPagina = null;
-        var parametros = new List<string> { "canal=Presencial" };
+        var parametros = new List<string>();
+
+        if (!string.IsNullOrWhiteSpace(canalFiltro))
+            parametros.Add("canal=" + Uri.EscapeDataString(canalFiltro));
 
         if (desde.HasValue)
             parametros.Add("desde=" + Uri.EscapeDataString(InicioUtc(desde.Value).ToString("o")));
@@ -517,8 +560,9 @@ else
     private async Task LimpiarFiltros()
     {
         nombreCliente = string.Empty;
-        desde = null;
-        hasta = null;
+        desde = DateTime.Today;
+        hasta = DateTime.Today;
+        canalFiltro = string.Empty;
         await CargarVentas();
     }
 
@@ -569,7 +613,8 @@ else
             Descripcion = $"{detalle.Producto} - {detalle.Color}",
             Talle = detalle.Talle,
             Cantidad = detalle.Cantidad,
-            PrecioBase = detalle.PrecioUnitario,
+            PrecioBase = detalle.PrecioLista > 0 ? detalle.PrecioLista : detalle.PrecioUnitario,
+            DescuentoPorcentaje = detalle.DescuentoPorcentaje,
             StockMaximo = detalle.StockActual + detalle.Cantidad
         }).ToList();
     }
@@ -601,7 +646,7 @@ else
         if (string.Equals(evento.Value?.ToString(), "true", StringComparison.OrdinalIgnoreCase))
         {
             if (!pagosSeleccionados.Any(pago => pago.PagoId == id))
-                pagosSeleccionados.Add(new PagoVentaCrearDTO { PagoId = id });
+                pagosSeleccionados.Add(new PagoVentaCrearDTO { PagoId = id, Monto = ImportePendiente });
         }
         else
         {
@@ -728,7 +773,9 @@ else
             {
                 VarianteId = linea.VarianteId,
                 Cantidad = linea.Cantidad,
-                PrecioUnitario = linea.PrecioUnitario
+                PrecioUnitario = linea.PrecioUnitario,
+                PrecioLista = linea.PrecioBase,
+                DescuentoPorcentaje = linea.DescuentoPorcentaje
             }).ToList()
         };
 
@@ -787,6 +834,18 @@ else
             partes.Add("Cuenta corriente $" + cuenta.ToString("N2"));
         return partes.Count == 0 ? "Sin registrar" : string.Join(" · ", partes);
     }
+
+    private static string EstadoEnvioTexto(EstadoEnvio? estado, CanalVenta canal) => estado switch
+    {
+        EstadoEnvio.EnPreparacion => "En preparación",
+        EstadoEnvio.EnCamino => "En camino",
+        EstadoEnvio.Entregado => "Entregado",
+        EstadoEnvio.Demorado => "Demorado",
+        EstadoEnvio.Cancelado => "Cancelado",
+        EstadoEnvio.Reprogramar => "Reprogramar",
+        null when canal == CanalVenta.Web => "Retiro en tienda",
+        _ => "—"
+    };
 
     private static string NombreCliente(ClienteMostrarDTO cliente) =>
         string.IsNullOrWhiteSpace(cliente.Apellido) ? cliente.Nombre : $"{cliente.Apellido}, {cliente.Nombre}";

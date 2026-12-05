@@ -58,6 +58,15 @@
                         <p class="detalle-descripcion">@producto.Descripcion</p>
                     }
 
+                    @if (producto.VarianteSolicitadaNoDisponible || producto.Variantes.Count == 0)
+                    {
+                        <div class="detalle-stock agotado" role="status">
+                            <i class="bi bi-x-circle"></i><span>No disponible en la tienda web</span>
+                        </div>
+                    }
+                    else
+                    {
+
                     @if (variante != null)
                     {
                         <div class="detalle-precio">
@@ -133,15 +142,41 @@
                     {
                         <div class="detalle-agregar-carrito">
                             <label for="cantidad-carrito">Cantidad</label>
-                            <input id="cantidad-carrito" type="number" min="1" max="@variante.Stock" @bind="cantidadSeleccionada" />
-                            <button class="detalle-boton" disabled="@(variante.Stock <= 0)" @onclick="AgregarAlCarrito">
+                            <input id="cantidad-carrito" type="number" min="1" max="@CantidadMaximaAgregar" @bind="cantidadSeleccionada" @bind:event="oninput" aria-describedby="cantidad-stock-ayuda" />
+                            <button class="detalle-boton" disabled="@(variante.Stock <= 0 || cantidadSeleccionada < 1 || cantidadSeleccionada > CantidadMaximaAgregar)" @onclick="AgregarAlCarrito">
                                 <i class="bi bi-bag-plus"></i> Agregar al carrito
                             </button>
                         </div>
+                        <div id="cantidad-stock-ayuda" class="detalle-nota" role="@(CantidadSeleccionadaSuperaStock ? "alert" : "status")">
+                            @if (variante.Stock <= 0)
+                            {
+                                <span>Este talle está agotado.</span>
+                            }
+                            else if (CantidadEnCarrito > variante.Stock)
+                            {
+                                <span>Tenés @CantidadEnCarrito en el carrito, pero el stock actual es @variante.Stock. Reducí la cantidad desde el carrito antes de continuar.</span>
+                            }
+                            else if (CantidadEnCarrito > 0)
+                            {
+                                <span>Stock: @variante.Stock. Ya tenés @CantidadEnCarrito en el carrito; podés agregar hasta @CantidadMaximaAgregar más.</span>
+                            }
+                            else
+                            {
+                                <span>Stock disponible: @variante.Stock unidad(es).</span>
+                            }
+                            @if (CantidadSeleccionadaSuperaStock)
+                            {
+                                <strong> Ajustá la cantidad: no podés agregar más de @CantidadMaximaAgregar unidad(es).</strong>
+                            }
+                        </div>
                         @if (!string.IsNullOrWhiteSpace(mensajeCarrito))
                         {
-                            <div class="detalle-nota" role="status">@mensajeCarrito <a href="/carrito">Ver carrito</a></div>
+                            <div class="detalle-nota" role="@(agregadoConExito ? "status" : "alert")">
+                                @mensajeCarrito
+                                @if (agregadoConExito) { <a href="/carrito">Ver carrito</a> }
+                            </div>
                         }
+                    }
                     }
                     <button class="detalle-boton-secundario" @onclick='() => Navigation.NavigateTo("/")'>Seguir explorando</button>
                 </div>
@@ -160,6 +195,7 @@
     private int varianteSeleccionadaId;
     private int cantidadSeleccionada = 1;
     private string? mensajeCarrito;
+    private bool agregadoConExito;
     private bool cargando = true;
 
     private IEnumerable<IGrouping<int, VarianteTiendaDTO>> GruposColor =>
@@ -170,18 +206,27 @@
 
     private VarianteTiendaDTO? VarianteSeleccionada => producto?.Variantes.FirstOrDefault(v => v.Id == varianteSeleccionadaId);
     private string ColorSeleccionado => VariantesDelColor.FirstOrDefault()?.Color ?? string.Empty;
+    private int CantidadEnCarrito => VarianteSeleccionada is { } variante
+        ? carrito.Lineas.FirstOrDefault(linea => linea.VarianteId == variante.Id)?.Cantidad ?? 0
+        : 0;
+    private int CantidadMaximaAgregar => Math.Max(0, (VarianteSeleccionada?.Stock ?? 0) - CantidadEnCarrito);
+    private bool CantidadSeleccionadaSuperaStock => cantidadSeleccionada > CantidadMaximaAgregar;
 
     protected override async Task OnParametersSetAsync()
     {
         cargando = true;
         producto = null;
+        colorSeleccionadoId = 0;
+        varianteSeleccionadaId = 0;
         var respuesta = VarianteId.HasValue
             ? await http.Get<ProductoDetalleTiendaDTO>($"api/tienda/variantes/{VarianteId.Value}")
             : await http.Get<ProductoDetalleTiendaDTO>($"api/tienda/productos/{Id}");
         if (!respuesta.Error && respuesta.Respuesta != null)
         {
             producto = respuesta.Respuesta;
-            var inicial = (VarianteId.HasValue
+            var inicial = producto.VarianteSolicitadaNoDisponible
+                ? null
+                : (VarianteId.HasValue
                     ? producto.Variantes.FirstOrDefault(v => v.Id == VarianteId.Value)
                     : null)
                 ?? producto.Variantes.OrderByDescending(v => v.Stock > 0).ThenBy(v => v.Talle).FirstOrDefault();
@@ -206,15 +251,16 @@
         varianteSeleccionadaId = id;
         cantidadSeleccionada = 1;
         mensajeCarrito = null;
+        agregadoConExito = false;
     }
 
     private void AgregarAlCarrito()
     {
         var variante = VarianteSeleccionada;
-        if (producto == null || variante == null || variante.Stock <= 0) return;
-        var cantidad = Math.Clamp(cantidadSeleccionada, 1, variante.Stock);
-        carrito.Agregar(producto, variante, cantidad);
-        mensajeCarrito = $"Agregamos {cantidad} unidad(es) al carrito.";
+        if (producto == null || producto.VarianteSolicitadaNoDisponible || variante == null) return;
+        var resultado = carrito.Agregar(producto, variante, cantidadSeleccionada);
+        mensajeCarrito = resultado.Mensaje;
+        agregadoConExito = resultado.Exito;
     }
 
     private static string TextoPromo(PromocionTiendaDTO promocion) => promocion.Tipo switch

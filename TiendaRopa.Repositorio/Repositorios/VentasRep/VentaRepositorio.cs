@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using System.Globalization;
 using TiendaRopa.BD.Datos;
 using TiendaRopa.BD.Datos.Entity;
 using TiendaRopa.Repositorio.Repositorios.Generico;
@@ -25,7 +26,8 @@ public class VentaRepositorio : Repositorio<Venta>, IRepositorio<Venta>, IVentaR
             {
                 Id = v.Id, FechaHora = v.FechaHora, Canal = v.CanalDeVenta, Estado = v.Estado,
                 Monto = v.Monto, ClienteId = v.ClienteId,
-                Cliente = v.Cliente.Nombre + (v.Cliente.Apellido != null ? " " + v.Cliente.Apellido : "")
+                Cliente = v.Cliente.Nombre + (v.Cliente.Apellido != null ? " " + v.Cliente.Apellido : ""),
+                EstadoEnvio = v.Envio == null ? (EstadoEnvio?)null : v.Envio.Estado
             }).ToListAsync();
 
         if (ventas.Count == 0)
@@ -88,10 +90,13 @@ public class VentaRepositorio : Repositorio<Venta>, IRepositorio<Venta>, IVentaR
 
     public async Task<VentaDetalleDTO?> ObtenerById(int id)
     {
-        return await context.Ventas.AsNoTracking().Where(v => v.Id == id && v.EstadoRegistro != EstadoRegistro.eliminado)
+        var venta = await context.Ventas.AsNoTracking().Where(v => v.Id == id && v.EstadoRegistro != EstadoRegistro.eliminado)
             .Select(v => new VentaDetalleDTO
             {
                 Id = v.Id, FechaHora = v.FechaHora, Canal = v.CanalDeVenta, Estado = v.Estado, Monto = v.Monto,
+                EstadoEnvio = v.Envio == null ? (EstadoEnvio?)null : v.Envio.Estado,
+                DireccionEnvio = v.Envio == null ? null : v.Envio.Direccion,
+                CostoEnvio = v.Envio == null ? 0m : v.Envio.CostoEnvio,
                 ClienteId = v.ClienteId, Cliente = v.Cliente.Nombre + (v.Cliente.Apellido != null ? " " + v.Cliente.Apellido : ""),
                 Pagos = v.PagosVenta.Select(p => new PagoVentaMostrarDTO { PagoId = p.PagoId, Metodo = p.Pago!.Tipo, Monto = p.Monto }).ToList(),
                 MontoCuentaCorriente = context.MovimientosCuentaCorriente.Where(m => m.VentaId == v.Id && m.Tipo == TipoMovimientoCuentaCorriente.Cargo).Select(m => (decimal?)m.Monto).FirstOrDefault() ?? 0m,
@@ -105,6 +110,40 @@ public class VentaRepositorio : Repositorio<Venta>, IRepositorio<Venta>, IVentaR
                     PrecioUnitario = d.PrecioUnitario, Subtotal = d.Subtotal, StockActual = d.Variante.Stock
                 }).ToList()
             }).FirstOrDefaultAsync();
+        if (venta is null)
+            return null;
+
+        var observaciones = await context.DetallesVenta.AsNoTracking()
+            .Where(d => d.VentaId == id)
+            .Select(d => new { d.Id, d.Observacion })
+            .ToDictionaryAsync(d => d.Id, d => d.Observacion);
+        foreach (var detalle in venta.Detalles)
+        {
+            if (!observaciones.TryGetValue(detalle.Id, out var observacion))
+                continue;
+            detalle.PrecioLista = LeerPrecioLista(observacion);
+            detalle.DescuentoPorcentaje = LeerPorcentajeDescuento(observacion);
+            detalle.ImporteDescuento = LeerImporteDescuento(observacion);
+        }
+        return venta;
+    }
+
+    private static string? ObservacionDescuento(DetalleVentaCrearDTO linea) =>
+        linea.DescuentoPorcentaje > 0 && linea.PrecioLista.HasValue
+            ? $"DESCUENTO_VENTA|{linea.PrecioLista.Value.ToString(CultureInfo.InvariantCulture)}|{linea.DescuentoPorcentaje.ToString(CultureInfo.InvariantCulture)}|{(linea.PrecioLista.Value * linea.DescuentoPorcentaje / 100m * linea.Cantidad).ToString(CultureInfo.InvariantCulture)}"
+            : null;
+
+    private static decimal LeerPrecioLista(string? observacion) => LeerDatoDescuento(observacion, 1);
+    private static decimal LeerPorcentajeDescuento(string? observacion) => LeerDatoDescuento(observacion, 2);
+    private static decimal LeerImporteDescuento(string? observacion) => LeerDatoDescuento(observacion, 3);
+
+    private static decimal LeerDatoDescuento(string? observacion, int indice)
+    {
+        var partes = observacion?.Split('|');
+        return partes is { Length: 4 } && partes[0] == "DESCUENTO_VENTA" &&
+            decimal.TryParse(partes[indice], NumberStyles.Number, CultureInfo.InvariantCulture, out var valor)
+                ? valor
+                : 0m;
     }
 
     public async Task<ResultadoVenta> Crear(VentaCrearDTO dto, CanalVenta canal, int? carritoId = null)
@@ -121,7 +160,7 @@ public class VentaRepositorio : Repositorio<Venta>, IRepositorio<Venta>, IVentaR
             if (linea.Cantidad > variante.Stock) return ResultadoVenta.Falla(MensajeStock(variante, variante.Stock, linea.Cantidad));
             var precio = linea.PrecioUnitario ?? variante.PrecioVenta;
             var subtotal = CalcularSubtotal(linea.Cantidad, precio);
-            venta.DetallesVenta.Add(new DetalleVenta { VarianteId = variante.Id, CantidadProducto = linea.Cantidad, PrecioUnitario = precio, Subtotal = subtotal, EstadoRegistro = EstadoRegistro.activo });
+            venta.DetallesVenta.Add(new DetalleVenta { VarianteId = variante.Id, CantidadProducto = linea.Cantidad, PrecioUnitario = precio, Subtotal = subtotal, Observacion = ObservacionDescuento(linea) ?? string.Empty, EstadoRegistro = EstadoRegistro.activo });
             variante.Stock -= linea.Cantidad;
             total += subtotal;
         }
@@ -176,8 +215,13 @@ public class VentaRepositorio : Repositorio<Venta>, IRepositorio<Venta>, IVentaR
             if (anteriores.TryGetValue(linea.VarianteId, out var existente))
             {
                 existente.CantidadProducto = linea.Cantidad; existente.PrecioUnitario = precio; existente.Subtotal = subtotal;
+                var observacionDescuento = ObservacionDescuento(linea);
+                if (observacionDescuento != null)
+                    existente.Observacion = observacionDescuento;
+                else if (existente.Observacion.StartsWith("DESCUENTO_VENTA|", StringComparison.Ordinal))
+                    existente.Observacion = string.Empty;
             }
-            else venta.DetallesVenta.Add(new DetalleVenta { VarianteId = variante.Id, CantidadProducto = linea.Cantidad, PrecioUnitario = precio, Subtotal = subtotal, EstadoRegistro = EstadoRegistro.activo });
+            else venta.DetallesVenta.Add(new DetalleVenta { VarianteId = variante.Id, CantidadProducto = linea.Cantidad, PrecioUnitario = precio, Subtotal = subtotal, Observacion = ObservacionDescuento(linea) ?? string.Empty, EstadoRegistro = EstadoRegistro.activo });
             total += subtotal;
         }
         var pagos = ResolverPagos(dto, total);

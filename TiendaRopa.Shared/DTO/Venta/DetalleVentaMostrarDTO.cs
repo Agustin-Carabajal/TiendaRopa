@@ -19,6 +19,9 @@ namespace TiendaRopa.Shared.DTO.Venta
         /// <summary>Precio al que se vendió esa unidad (histórico, no el precio actual de la variante).</summary>
         public decimal PrecioUnitario { get; set; }
         public decimal Subtotal { get; set; }
+        public decimal PrecioLista { get; set; }
+        public decimal DescuentoPorcentaje { get; set; }
+        public decimal ImporteDescuento { get; set; }
 
         /// <summary>Stock actual de la variante. La pantalla de edición lo usa para calcular el máximo permitido.</summary>
         public int StockActual { get; set; }

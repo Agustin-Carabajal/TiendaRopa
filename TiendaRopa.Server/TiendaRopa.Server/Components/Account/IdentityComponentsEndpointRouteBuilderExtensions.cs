@@ -47,7 +47,11 @@ namespace Microsoft.AspNetCore.Routing
                 [FromForm] string returnUrl) =>
             {
                 await signInManager.SignOutAsync();
-                return TypedResults.LocalRedirect($"~/{returnUrl}");
+                var destino = string.IsNullOrWhiteSpace(returnUrl) ? "/" : returnUrl.Trim();
+                if (!destino.StartsWith('/') || destino.StartsWith("//", StringComparison.Ordinal) || destino.Contains('\\'))
+                    destino = "/";
+
+                return TypedResults.LocalRedirect("~" + destino);
             });
 
             accountGroup.MapPost("/PasskeyCreationOptions", async (

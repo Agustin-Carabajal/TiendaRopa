@@ -13,5 +13,8 @@ public class VentaDetalleDTO
     public string Cliente { get; set; } = string.Empty;
     public List<PagoVentaMostrarDTO> Pagos { get; set; } = new();
     public decimal MontoCuentaCorriente { get; set; }
+    public EstadoEnvio? EstadoEnvio { get; set; }
+    public string? DireccionEnvio { get; set; }
+    public decimal CostoEnvio { get; set; }
     public List<DetalleVentaMostrarDTO> Detalles { get; set; } = new();
 }

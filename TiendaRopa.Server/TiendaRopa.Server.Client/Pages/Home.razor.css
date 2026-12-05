@@ -57,7 +57,7 @@
 .filtros-encabezado button { background: transparent; border: 0; color: #9B3D52; font-size: .82rem; }
 .resultados-resumen { color: var(--suave); font-size: .9rem; margin-bottom: .8rem; }
 .productos-grid, .productos-destacados { display: grid; gap: 1.1rem; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.productos-destacados { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+.productos-destacados { grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 280px)); justify-content: start; }
 .catalogo-cargando { align-items: center; color: var(--suave); display: flex; gap: .8rem; justify-content: center; min-height: 240px; }
 .catalogo-vacio { color: var(--suave); padding: 4rem 1rem; text-align: center; }
 .catalogo-vacio i { color: var(--rosa); font-size: 2.4rem; }

@@ -174,11 +174,20 @@ public class TiendaCatalogoRepositorio : ITiendaCatalogoRepositorio
 
     public async Task<ProductoDetalleTiendaDTO?> ObtenerDetallePorVarianteAsync(int varianteId)
     {
-        var productoId = await VariantesDisponibles()
-            .Where(v => v.Id == varianteId)
-            .Select(v => (int?)v.ProductoColor!.ProductoId)
+        var variante = await context.Variantes.AsNoTracking()
+            .Where(v => v.Id == varianteId && v.EstadoRegistro == EstadoRegistro.activo
+                && v.ProductoColor != null && v.ProductoColor.EstadoRegistro == EstadoRegistro.activo
+                && v.ProductoColor.Producto != null && v.ProductoColor.Producto.EstadoRegistro == EstadoRegistro.activo
+                && v.ProductoColor.Color != null && v.ProductoColor.Color.EstadoRegistro == EstadoRegistro.activo
+                && v.Talle != null && v.Talle.EstadoRegistro == EstadoRegistro.activo)
+            .Select(v => new { v.ProductoColor!.ProductoId, NoDisponible = !v.Activo || v.Stock <= 0 })
             .FirstOrDefaultAsync();
-        return productoId.HasValue ? await ObtenerDetallePorProductoAsync(productoId.Value) : null;
+        if (variante == null) return null;
+
+        var producto = await ObtenerDetallePorProductoAsync(variante.ProductoId);
+        if (producto != null)
+            producto.VarianteSolicitadaNoDisponible = variante.NoDisponible;
+        return producto;
     }
 
     private async Task<ProductoDetalleTiendaDTO?> ObtenerDetallePorProductoAsync(int productoId)
@@ -216,8 +225,6 @@ public class TiendaCatalogoRepositorio : ITiendaCatalogoRepositorio
                 Precio = v.PrecioVenta
             })
             .ToListAsync();
-
-        if (producto.Variantes.Count == 0) return null;
 
         await CargarEtiquetasVariantesAsync(producto.Variantes);
         producto.Promociones = await ObtenerPromocionesAsync(new[] { productoId });

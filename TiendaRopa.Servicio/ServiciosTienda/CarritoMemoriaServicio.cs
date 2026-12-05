@@ -11,13 +11,30 @@ public sealed class CarritoMemoriaServicio
     public int CantidadTotal => lineas.Values.Sum(x => x.Cantidad);
     public decimal Subtotal => lineas.Values.Sum(x => x.PrecioUnitario * x.Cantidad);
 
-    public void Agregar(ProductoDetalleTiendaDTO producto, VarianteTiendaDTO variante, int cantidad)
+    public ResultadoAgregarCarrito Agregar(ProductoDetalleTiendaDTO producto, VarianteTiendaDTO variante, int cantidad)
     {
-        if (cantidad < 1 || variante.Stock < 1) return;
-        var precio = variante.PrecioOferta ?? variante.Precio;
-        if (lineas.TryGetValue(variante.Id, out var existente))
+        if (cantidad < 1)
+            return new(false, "Ingresá una cantidad de al menos 1 unidad.");
+        if (variante.Stock < 1)
+            return new(false, "Este talle está agotado.");
+
+        lineas.TryGetValue(variante.Id, out var existente);
+        var yaEnCarrito = existente?.Cantidad ?? 0;
+        var maximoAgregar = Math.Max(0, variante.Stock - yaEnCarrito);
+        if (cantidad > maximoAgregar)
         {
-            existente.Cantidad = Math.Min(existente.Cantidad + cantidad, variante.Stock);
+            var mensaje = yaEnCarrito > variante.Stock
+                ? $"Tenés {yaEnCarrito} en el carrito, pero el stock actual es {variante.Stock}. Reducí la cantidad desde el carrito antes de continuar."
+                : maximoAgregar == 0
+                    ? $"Ya tenés las {yaEnCarrito} unidades disponibles de este talle en el carrito."
+                : $"Solo podés agregar {maximoAgregar} unidad(es) más. Ya tenés {yaEnCarrito} en el carrito y el stock es de {variante.Stock}.";
+            return new(false, mensaje);
+        }
+
+        var precio = variante.PrecioOferta ?? variante.Precio;
+        if (existente is not null)
+        {
+            existente.Cantidad += cantidad;
             existente.StockDisponible = variante.Stock;
             existente.PrecioUnitario = precio;
         }
@@ -34,10 +51,11 @@ public sealed class CarritoMemoriaServicio
                 PrecioOriginal = variante.Precio,
                 PrecioUnitario = precio,
                 StockDisponible = variante.Stock,
-                Cantidad = Math.Min(cantidad, variante.Stock)
+                Cantidad = cantidad
             };
         }
         Cambio?.Invoke();
+        return new(true, $"Agregamos {cantidad} unidad(es) al carrito.");
     }
 
     public void CambiarCantidad(int varianteId, int cantidad)
@@ -71,6 +89,8 @@ public sealed class CarritoMemoriaServicio
         Cambio?.Invoke();
     }
 }
+
+public sealed record ResultadoAgregarCarrito(bool Exito, string Mensaje);
 
 public sealed class LineaCarritoMemoria
 {

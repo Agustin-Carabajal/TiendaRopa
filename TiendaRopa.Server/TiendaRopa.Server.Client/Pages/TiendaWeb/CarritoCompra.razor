@@ -3,12 +3,14 @@
 @rendermode InteractiveAuto
 @implements IDisposable
 @using System.Globalization
+@using Microsoft.AspNetCore.Components.Authorization
 @using TiendaRopa.Server.Client.Layout
 @using TiendaRopa.Servicio.ServiciosTienda
 @using TiendaRopa.Shared.DTO.TiendaWeb
 @inject CarritoMemoriaServicio carrito
 @inject ICompraWebServicio compraServicio
 @inject NavigationManager Navigation
+@inject AuthenticationStateProvider AuthenticationStateProvider
 
 <PageTitle>Carrito | Frida Boutique</PageTitle>
 
@@ -154,6 +156,14 @@
     private async Task ConfirmarCompra()
     {
         if (procesando || carrito.Lineas.Count == 0) return;
+
+        var estadoAutenticacion = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        if (estadoAutenticacion.User.Identity?.IsAuthenticated != true)
+        {
+            Navigation.NavigateTo("/Account/Login?returnUrl=%2Fcarrito", forceLoad: true);
+            return;
+        }
+
         if (requiereEnvio && string.IsNullOrWhiteSpace(direccionEnvio))
         {
             error = "Ingresá una dirección para coordinar el envío.";

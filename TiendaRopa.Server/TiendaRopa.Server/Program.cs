@@ -83,6 +83,7 @@ builder.Services.AddScoped<IClienteRepositorio, ClienteRepositorio>();
 builder.Services.AddScoped<IVentaRepositorio, VentaRepositorio>();
 builder.Services.AddScoped<IPagoRepositorio, PagoRepositorio>();
 builder.Services.AddScoped<ICuentaCorrienteRepositorio, CuentaCorrienteRepositorio>();
+builder.Services.AddScoped<ICajaRepositorio, CajaRepositorio>();
 builder.Services.AddScoped<IRecepcionRepositorio, RecepcionRepositorio>();
 builder.Services.AddScoped<IBannerTiendaRepositorio, BannerTiendaRepositorio>();
 builder.Services.AddScoped<IPromocionRepositorio, PromocionRepositorio>();

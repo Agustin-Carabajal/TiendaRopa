@@ -18,5 +18,8 @@ namespace TiendaRopa.Shared.DTO.Venta
         /// </summary>
         [Range(0.0, 99999999.99, ErrorMessage = "El precio unitario no es válido.")]
         public decimal? PrecioUnitario { get; set; }
+
+        public decimal? PrecioLista { get; set; }
+        public decimal DescuentoPorcentaje { get; set; }
     }
 }

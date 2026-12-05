@@ -54,6 +54,7 @@
 
 @code {
     private const string ClaveCarrito = "frida-carrito-temporal";
+    private static readonly TimeSpan DuracionCarrito = TimeSpan.FromHours(24);
     private bool carritoListo;
 
     protected override void OnInitialized() => carrito.Cambio += ActualizarCarrito;
@@ -63,14 +64,32 @@
         if (!firstRender) return;
         try
         {
-            var json = await JS.InvokeAsync<string?>("sessionStorage.getItem", ClaveCarrito);
-            if (!string.IsNullOrWhiteSpace(json))
+            var json = await JS.InvokeAsync<string?>("localStorage.getItem", ClaveCarrito);
+            var persistido = string.IsNullOrWhiteSpace(json) ? null : JsonSerializer.Deserialize<CarritoPersistido>(json);
+            if (persistido is not null)
             {
-                var items = JsonSerializer.Deserialize<List<LineaCarritoMemoria>>(json);
-                if (items != null) carrito.Restaurar(items);
+                if (persistido.ExpiraUtc > DateTimeOffset.UtcNow)
+                    carrito.Restaurar(persistido.Lineas);
+                else
+                    await JS.InvokeVoidAsync("localStorage.removeItem", ClaveCarrito);
+            }
+            else
+            {
+                // Migra el carrito guardado en sessionStorage por versiones anteriores.
+                var carritoAnterior = await JS.InvokeAsync<string?>("sessionStorage.getItem", ClaveCarrito);
+                if (!string.IsNullOrWhiteSpace(carritoAnterior))
+                {
+                    var items = JsonSerializer.Deserialize<List<LineaCarritoMemoria>>(carritoAnterior);
+                    if (items is not null && items.Count > 0)
+                    {
+                        carrito.Restaurar(items);
+                        await GuardarCarritoAsync();
+                    }
+                    await JS.InvokeVoidAsync("sessionStorage.removeItem", ClaveCarrito);
+                }
             }
         }
-        catch { /* El carrito sigue disponible en memoria aunque sessionStorage no esté habilitado. */ }
+        catch { /* El carrito sigue disponible en memoria aunque el almacenamiento del navegador no esté habilitado. */ }
         finally
         {
             carritoListo = true;
@@ -85,12 +104,29 @@
         try
         {
             if (carrito.Lineas.Count == 0)
-                await JS.InvokeVoidAsync("sessionStorage.removeItem", ClaveCarrito);
+                await JS.InvokeVoidAsync("localStorage.removeItem", ClaveCarrito);
             else
-                await JS.InvokeVoidAsync("sessionStorage.setItem", ClaveCarrito, JsonSerializer.Serialize(carrito.Lineas));
+                await GuardarCarritoAsync();
         }
-        catch { /* No persistir en servidor ni en base de datos; la sesión actual mantiene el carrito en memoria. */ }
+        catch { /* Si el navegador bloquea localStorage, el carrito sigue disponible en memoria. */ }
     });
+
+    private Task GuardarCarritoAsync()
+    {
+        var persistido = new CarritoPersistido
+        {
+            ExpiraUtc = DateTimeOffset.UtcNow.Add(DuracionCarrito),
+            Lineas = carrito.Lineas.ToList()
+        };
+        return JS.InvokeVoidAsync("localStorage.setItem", ClaveCarrito, JsonSerializer.Serialize(persistido)).AsTask();
+    }
+
+    private sealed class CarritoPersistido
+    {
+        public CarritoPersistido() { }
+        public DateTimeOffset ExpiraUtc { get; set; }
+        public List<LineaCarritoMemoria> Lineas { get; set; } = new();
+    }
 
     public void Dispose() => carrito.Cambio -= ActualizarCarrito;
 }
