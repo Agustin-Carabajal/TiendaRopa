@@ -20,6 +20,10 @@ namespace TiendaRopa.BD.Datos
         public DbSet<ProductoColor> ProductosColores { get; set; }
         public DbSet<Variante> Variantes { get; set; }
         public DbSet<Envio> Envios { get; set; }
+        public DbSet<BannerTienda> BannersTienda => Set<BannerTienda>();
+        public DbSet<Promocion> Promociones => Set<Promocion>();
+        public DbSet<PromocionProducto> PromocionesProductos => Set<PromocionProducto>();
+        public DbSet<TransaccionPago> TransaccionesPago => Set<TransaccionPago>();
         public DbSet<DetallesPedido> DetallesPedidos { get; set; }
         public DbSet<Cliente> Clientes  => Set<Cliente>();
         public DbSet<Pago> Pagos { get; set; }

@@ -17,6 +17,7 @@ namespace TiendaRopa.Server.Controllers
             this.repositorio = repositorio;
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpGet("listatalles")] //api/Talle/listatalles
         public async Task<ActionResult<List<TalleMostrarDTO>>> GetLista()
         {
@@ -24,6 +25,7 @@ namespace TiendaRopa.Server.Controllers
             return Ok(lista);
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpGet("{id:int}")] //api/Talle/{id}
         public async Task<ActionResult<TalleMostrarDTO>> GetById(int id)
         {

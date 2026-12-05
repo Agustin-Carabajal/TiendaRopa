@@ -1,0 +1,22 @@
+@using TiendaRopa.Shared.DTO.TiendaWeb
+
+<details class="filtro-grupo" open>
+    <summary>@Titulo</summary>
+    <div class="filtro-opciones">
+        @foreach (var opcion in Opciones)
+        {
+            <label>
+                <input type="checkbox" checked="@Seleccionados.Contains(opcion.Id)"
+                       @onchange="() => AlCambiar.InvokeAsync(opcion.Id)" />
+                <span>@opcion.Nombre</span>
+            </label>
+        }
+    </div>
+</details>
+
+@code {
+    [Parameter, EditorRequired] public string Titulo { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public List<FiltroOpcionTiendaDTO> Opciones { get; set; } = new();
+    [Parameter, EditorRequired] public HashSet<int> Seleccionados { get; set; } = new();
+    [Parameter] public EventCallback<int> AlCambiar { get; set; }
+}

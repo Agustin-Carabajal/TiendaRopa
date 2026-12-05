@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using TiendaRopa.BD.Datos;
 using TiendaRopa.BD.Datos.Entity;
@@ -20,6 +21,7 @@ namespace TiendaRopa.Server.Controllers
             this.context = context;
             this.repositorio = repositorio;
         }
+        [Authorize(Roles = "Admin")]
         [HttpGet("lista-productos-activos")] //api/Producto/lista-productos-activos
         public async Task<ActionResult<List<ProductoMostrarDTO>>> GetLista()
         {
@@ -27,6 +29,7 @@ namespace TiendaRopa.Server.Controllers
             return Ok(lista);
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpGet("lista-productos-inactivos")] //api/Producto/lista-productos-inactivos
         public async Task<ActionResult<List<ProductoMostrarDTO>>> GetListaInactivos()
         {
@@ -42,6 +45,7 @@ namespace TiendaRopa.Server.Controllers
             return Ok(lista);
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpGet("{id:int}")] //api/Producto/{id}
         public async Task<ActionResult<ProductoMostrarDTO>> GetById(int id)
         {

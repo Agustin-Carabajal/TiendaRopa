@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using TiendaRopa.BD.Datos.Entity;
 using TiendaRopa.Repositorio.Repositorios.PedidosRep;
 using TiendaRopa.Shared.DTO.Proveedor;
@@ -16,6 +17,7 @@ namespace TiendaRopa.Server.Controllers
             _repository = repository;
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpGet]
         public async Task<ActionResult<IEnumerable<ProveedorDto>>> Get()
         {
@@ -34,6 +36,7 @@ namespace TiendaRopa.Server.Controllers
             return Ok(dtos);
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpGet("{id}")]
         public async Task<ActionResult<ProveedorDto>> Get(int id)
         {

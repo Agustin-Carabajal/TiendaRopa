@@ -1,0 +1,64 @@
+@using System.Globalization
+@using Microsoft.AspNetCore.Components.Web
+@using TiendaRopa.Shared.DTO.TiendaWeb
+
+<article class="producto-card-tienda" tabindex="0" role="link" @onclick="Abrir" @onkeydown="Tecla">
+    <div class="producto-card-imagen-wrap">
+        @if (!string.IsNullOrWhiteSpace(Variante.ImagenUrl))
+        {
+        <img src="@Variante.ImagenUrl" alt="@Variante.Nombre - @Variante.Color" class="producto-card-imagen" loading="lazy" />
+        }
+        else
+        {
+            <div class="producto-card-imagen-vacia"><i class="bi bi-image"></i></div>
+        }
+        @if (Variante.Promociones.Count > 0)
+        {
+            <span class="producto-card-badge">@PromoCorta(Variante.Promociones[0])</span>
+        }
+    </div>
+    <div class="producto-card-cuerpo">
+        <span class="producto-card-marca">@Variante.Marca</span>
+        <h3>@Variante.Nombre</h3>
+        <div class="producto-card-variante">@Variante.Color | Talle @Variante.Talle</div>
+        @if (Variante.Etiquetas.Count > 0)
+        {
+            <div class="producto-card-etiquetas">
+                @foreach (var etiqueta in Variante.Etiquetas.Take(2))
+                {
+                    <span>@etiqueta</span>
+                }
+            </div>
+        }
+        <div class="producto-card-precio">
+            @if (Variante.PrecioOferta.HasValue)
+            {
+                <del>@Variante.Precio.ToString("C0", cultura)</del>
+                <strong>@Variante.PrecioOferta.Value.ToString("C0", cultura)</strong>
+            }
+            else
+            {
+                <strong>@Variante.Precio.ToString("C0", cultura)</strong>
+            }
+        </div>
+        <button class="producto-card-ver" @onclick="Abrir" @onclick:stopPropagation="true">Ver producto</button>
+    </div>
+</article>
+
+@code {
+    [Parameter, EditorRequired] public VarianteCatalogoTiendaDTO Variante { get; set; } = new();
+    [Parameter] public EventCallback<int> AlSeleccionar { get; set; }
+
+    private readonly CultureInfo cultura = CultureInfo.GetCultureInfo("es-AR");
+
+    private Task Abrir() => AlSeleccionar.InvokeAsync(Variante.Id);
+    private Task Tecla(KeyboardEventArgs args) => args.Key is "Enter" or " " ? Abrir() : Task.CompletedTask;
+
+    private static string PromoCorta(PromocionTiendaDTO promocion) => promocion.Tipo switch
+    {
+        TiendaRopa.Shared.ENUM.TipoPromocion.Porcentaje => $"-{promocion.Valor:0.##}%",
+        TiendaRopa.Shared.ENUM.TipoPromocion.PrecioFijo => "Precio especial",
+        TiendaRopa.Shared.ENUM.TipoPromocion.DosPorUno => "2x1",
+        _ => "Oferta"
+    };
+}

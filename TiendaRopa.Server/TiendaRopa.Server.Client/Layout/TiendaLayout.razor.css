@@ -1,0 +1,21 @@
+.tienda-layout-shell { background: #fffafc; color: #4A3B47; min-height: 100vh; }
+.tienda-header { background: rgba(255,255,255,.96); border-bottom: 1px solid rgba(74,59,71,.1); position: sticky; top: 0; z-index: 20; }
+.tienda-header-inner { align-items: center; display: flex; gap: 2rem; margin: 0 auto; max-width: 1500px; min-height: 76px; padding: .55rem clamp(1rem, 4vw, 3.5rem); }
+.tienda-logo { align-items: center; color: #4A3B47; display: flex; flex-direction: column; line-height: 1; text-decoration: none; }
+.tienda-logo-marca { font-family: Georgia, "Times New Roman", serif; font-size: 1.75rem; font-style: italic; }
+.tienda-logo-subtitulo { font-size: .57rem; letter-spacing: .25em; margin-top: .25rem; }
+.tienda-nav { align-items: center; display: flex; flex: 1; gap: 1.5rem; }
+.tienda-nav a { color: #655763; font-size: .92rem; text-decoration: none; }
+.tienda-nav a.active, .tienda-nav a:hover { color: #9B3D52; }
+.tienda-nav a[href="/carrito"] { background: #FDE7EE; border-radius: 999px; padding: .5rem .75rem; }
+.tienda-header-cuenta { align-items: center; display: flex; gap: .85rem; }
+.tienda-header-cuenta a, .tienda-header-cuenta button { background: transparent; border: 0; color: #4A3B47; font-size: .86rem; text-decoration: none; white-space: nowrap; }
+.tienda-header-cuenta a:hover, .tienda-header-cuenta button:hover { color: #9B3D52; }
+.tienda-header-cuenta form { margin: 0; }
+.tienda-header-cuenta .tienda-registro { background: #FAD2E1; border-radius: 999px; padding: .55rem .85rem; }
+.tienda-saludo { color: #7A6A77; font-size: .8rem; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tienda-admin-link { border-left: 1px solid rgba(74,59,71,.15); padding-left: .8rem; }
+.tienda-layout-body { min-height: 70vh; }
+.tienda-footer { align-items: center; border-top: 1px solid rgba(74,59,71,.1); color: #7A6A77; display: flex; font-size: .85rem; justify-content: space-between; margin: 0 auto; max-width: 1500px; padding: 1.5rem clamp(1rem, 4vw, 3.5rem); }
+.tienda-footer span:first-child { color: #4A3B47; font-family: Georgia, "Times New Roman", serif; font-size: 1.1rem; font-style: italic; }
+@media (max-width: 740px) { .tienda-header-inner { flex-wrap: wrap; gap: .8rem 1.3rem; justify-content: space-between; } .tienda-nav { flex: 0 0 auto; order: 3; width: 100%; } .tienda-header-cuenta { gap: .5rem; } .tienda-saludo { display: none; } .tienda-footer { align-items: flex-start; flex-direction: column; gap: .4rem; } }

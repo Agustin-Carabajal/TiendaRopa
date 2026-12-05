@@ -7,11 +7,14 @@ using TiendaRopa.Repositorio.Repositorios.ClientesRep;
 using TiendaRopa.Repositorio.Repositorios.PedidosRep;
 using TiendaRopa.Repositorio.Repositorios.ProductoRep;
 using TiendaRopa.Repositorio.Repositorios.VentasRep;
+using TiendaRopa.Repositorio.Repositorios.TiendaWebRep;
 using TiendaRopa.Server.Client.Pages;
 using TiendaRopa.Server.Components;
 using TiendaRopa.Server.Components.Account;
+using TiendaRopa.Server.Servicios;
 using TiendaRopa.Servicio;
 using TiendaRopa.Servicio.ServiciosHttp;
+using TiendaRopa.Servicio.ServiciosTienda;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -31,6 +34,7 @@ builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri(apiBaseU
 builder.Services.AddScoped<IHttpServicio, HttpServicio>();
 
 builder.Services.AddControllers();
+builder.Services.AddHttpClient("MercadoPago", client => client.BaseAddress = new Uri("https://api.mercadopago.com/"));
 
 builder.Services.AddSwaggerGen();
 // Add services to the container.
@@ -80,6 +84,14 @@ builder.Services.AddScoped<IVentaRepositorio, VentaRepositorio>();
 builder.Services.AddScoped<IPagoRepositorio, PagoRepositorio>();
 builder.Services.AddScoped<ICuentaCorrienteRepositorio, CuentaCorrienteRepositorio>();
 builder.Services.AddScoped<IRecepcionRepositorio, RecepcionRepositorio>();
+builder.Services.AddScoped<IBannerTiendaRepositorio, BannerTiendaRepositorio>();
+builder.Services.AddScoped<IPromocionRepositorio, PromocionRepositorio>();
+builder.Services.AddScoped<ITiendaCatalogoRepositorio, TiendaCatalogoRepositorio>();
+builder.Services.AddScoped<CompraWebProcesador>();
+builder.Services.AddScoped<PagoMercadoPagoServicio>();
+builder.Services.AddScoped<ICompraWebServicio, CompraWebServicioServidor>();
+builder.Services.AddScoped<IConfiguracionTiendaServicio, ConfiguracionTiendaServidorServicio>();
+builder.Services.AddScoped<CarritoMemoriaServicio>();
 builder.Services.AddScoped<UsuarioAdminService>();
 
 #endregion
@@ -111,6 +123,8 @@ else
 }
 app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
 app.UseHttpsRedirection();
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.UseAntiforgery();
 

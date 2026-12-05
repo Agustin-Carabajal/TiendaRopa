@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using TiendaRopa.BD.Datos;
 using TiendaRopa.BD.Datos.Entity;
@@ -20,6 +21,7 @@ namespace TiendaRopa.Server.Controllers
             _repository = repository;
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpGet]
         public async Task<ActionResult<IEnumerable<RecepcionDto>>> Get()
         {
@@ -95,6 +97,7 @@ namespace TiendaRopa.Server.Controllers
             }
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpGet("pendientes/{pedidoId}")]
         public async Task<ActionResult<IEnumerable<ItemPedidoPendienteDTO>>> GetPendientes(int pedidoId)
         {

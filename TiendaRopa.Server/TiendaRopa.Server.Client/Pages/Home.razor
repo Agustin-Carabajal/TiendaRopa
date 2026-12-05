@@ -1,7 +1,329 @@
-﻿@page "/"
+@page "/"
+@layout TiendaLayout
+@implements IDisposable
+@rendermode InteractiveAuto
+@using Microsoft.AspNetCore.Components.Web
+@using TiendaRopa.Server.Client.Layout
+@using TiendaRopa.Server.Client.Pages.TiendaWeb
+@using TiendaRopa.Shared.DTO.TiendaWeb
+@using TiendaRopa.Servicio.ServiciosHttp
+@inject IHttpServicio http
+@inject NavigationManager Navigation
 
-<PageTitle>TiendaWeb</PageTitle>
+<PageTitle>Frida Boutique | Tienda online</PageTitle>
 
-<h1>TiendaWeb (Proximamente)</h1>
+<main class="tienda-home">
+    <div class="container-fluid tienda-home-container">
+        @if (!string.IsNullOrWhiteSpace(errorCarga))
+        {
+            <div class="tienda-alerta" role="alert">@errorCarga</div>
+        }
 
+        @if (banners.Count > 0)
+        {
+            var banner = banners[indiceBanner];
+            <section class="tienda-carrusel" aria-label="Ofertas destacadas">
+                <img src="@banner.UrlImagen" alt="@banner.Titulo" class="tienda-carrusel-imagen" />
+                <div class="tienda-carrusel-sombra"></div>
+                <div class="tienda-carrusel-contenido">
+                    <span class="tienda-eyebrow">FRIDA BOUTIQUE</span>
+                    <h1>@banner.Titulo</h1>
+                    @if (!string.IsNullOrWhiteSpace(banner.Texto))
+                    {
+                        <p>@banner.Texto</p>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(banner.UrlDestino) || banner.ProductoId.HasValue)
+                    {
+                        <a class="tienda-boton tienda-boton-claro" href="@EnlaceBanner(banner)">Ver más</a>
+                    }
+                </div>
+                @if (banners.Count > 1)
+                {
+                    <button class="carrusel-flecha carrusel-anterior" @onclick="BannerAnterior" aria-label="Banner anterior">‹</button>
+                    <button class="carrusel-flecha carrusel-siguiente" @onclick="BannerSiguiente" aria-label="Banner siguiente">›</button>
+                    <div class="carrusel-indicadores">
+                        @for (var i = 0; i < banners.Count; i++)
+                        {
+                            var posicion = i;
+                            <button class="@(posicion == indiceBanner ? "seleccionado" : "")" aria-label="Ir al banner @(posicion + 1)" @onclick="() => IrABanner(posicion)"></button>
+                        }
+                    </div>
+                }
+            </section>
+        }
 
+        @if (destacados.Count > 0)
+        {
+            <section class="tienda-seccion">
+                <div class="tienda-titulo-seccion">
+                    <div><span class="tienda-eyebrow">SELECCIÓN DE LA TIENDA</span><h2>Productos destacados</h2></div>
+                </div>
+                <div class="productos-destacados">
+                    @foreach (var producto in destacados)
+                    {
+                        <TarjetaProducto Variante="producto" AlSeleccionar="AbrirVariante" />
+                    }
+                </div>
+            </section>
+        }
+
+        <section id="productos" class="tienda-seccion tienda-catalogo-seccion">
+            <div class="tienda-titulo-seccion">
+                <div><span class="tienda-eyebrow">ENCONTRÁ TU ESTILO</span><h2>Todos los productos</h2></div>
+            </div>
+
+            <div class="buscador-tienda">
+                <i class="bi bi-search" aria-hidden="true"></i>
+                <input value="@textoBusqueda" @oninput="AlEscribirBusqueda" @onkeydown="TeclaBusqueda"
+                       placeholder="Buscar prendas, marcas, colores..." aria-label="Buscar productos" autocomplete="off" />
+                @if (!string.IsNullOrWhiteSpace(textoBusqueda))
+                {
+                    <button class="buscador-limpiar" @onclick="LimpiarBusqueda" aria-label="Limpiar búsqueda">×</button>
+                }
+                <button class="buscador-enviar" @onclick="Buscar" aria-label="Buscar">Buscar</button>
+                @if (sugerencias.Count > 0)
+                {
+                    <div class="sugerencias-tienda" role="listbox">
+                        @for (var i = 0; i < sugerencias.Count; i++)
+                        {
+                            var sugerencia = sugerencias[i];
+                            <button class="sugerencia-tienda @(i == indiceSugerencia ? "actual" : "")" role="option"
+                                    aria-selected="@(i == indiceSugerencia)" @onclick="() => AbrirVariante(sugerencia.Id)">
+                                @if (!string.IsNullOrWhiteSpace(sugerencia.ImagenUrl))
+                                {
+                                    <img src="@sugerencia.ImagenUrl" alt="" />
+                                }
+                                else
+                                {
+                                    <span class="sugerencia-sin-imagen"><i class="bi bi-bag"></i></span>
+                                }
+                                <span class="sugerencia-datos"><strong>@sugerencia.Nombre</strong><small>@sugerencia.Marca | @sugerencia.Color | Talle @sugerencia.Talle</small></span>
+                                <span class="sugerencia-precio">@((sugerencia.PrecioOferta ?? sugerencia.Precio).ToString("C0", cultura))</span>
+                            </button>
+                        }
+                    </div>
+                }
+            </div>
+
+            <div class="tienda-layout-catalogo">
+                <aside class="filtros-tienda">
+                    <div class="filtros-encabezado">
+                        <h3>Filtrar</h3>
+                        <button @onclick="LimpiarFiltros">Limpiar</button>
+                    </div>
+                    @if (filtros != null)
+                    {
+                        <FiltroGrupo Titulo="Marca" Opciones="filtros.Marcas" Seleccionados="marcasSeleccionadas" AlCambiar="id => CambiarFiltro(TipoFiltro.Marca, id)" />
+                        <FiltroGrupo Titulo="Color" Opciones="filtros.Colores" Seleccionados="coloresSeleccionados" AlCambiar="id => CambiarFiltro(TipoFiltro.Color, id)" />
+                        <FiltroGrupo Titulo="Etiquetas" Opciones="filtros.Etiquetas" Seleccionados="etiquetasSeleccionadas" AlCambiar="id => CambiarFiltro(TipoFiltro.Etiqueta, id)" />
+                    }
+                </aside>
+
+                <div class="resultados-tienda">
+                    @if (cargandoCatalogo)
+                    {
+                        <div class="catalogo-cargando"><span class="spinner-border" role="status"></span><span>Cargando productos...</span></div>
+                    }
+                    else if (catalogo == null)
+                    {
+                        <div class="catalogo-vacio"><i class="bi bi-exclamation-circle"></i><h3>No se pudo cargar el catálogo</h3><p>Actualizá la página para volver a intentarlo.</p></div>
+                    }
+                    else if (catalogo.Variantes.Count == 0)
+                    {
+                        <div class="catalogo-vacio"><i class="bi bi-search"></i><h3>No encontramos productos</h3><p>Probá cambiando la búsqueda o quitando algún filtro.</p></div>
+                    }
+                    else
+                    {
+                        <div class="resultados-resumen">@catalogo.Total variantes</div>
+                        <div class="productos-grid">
+                            @foreach (var producto in catalogo.Variantes)
+                            {
+                                <TarjetaProducto Variante="producto" AlSeleccionar="AbrirVariante" />
+                            }
+                        </div>
+                        @if (catalogo.Total > catalogo.TamanoPagina)
+                        {
+                            <nav class="paginacion-tienda" aria-label="Páginas del catálogo">
+                                <button disabled="@(catalogo.Pagina <= 1)" @onclick="PaginaAnterior">Anterior</button>
+                                <span>Página @catalogo.Pagina de @TotalPaginas</span>
+                                <button disabled="@(catalogo.Pagina >= TotalPaginas)" @onclick="PaginaSiguiente">Siguiente</button>
+                            </nav>
+                        }
+                    }
+                </div>
+            </div>
+        </section>
+    </div>
+</main>
+
+@code {
+    private readonly System.Globalization.CultureInfo cultura = System.Globalization.CultureInfo.GetCultureInfo("es-AR");
+    private List<BannerTiendaPublicoDTO> banners = new();
+    private List<VarianteCatalogoTiendaDTO> destacados = new();
+    private List<VarianteCatalogoTiendaDTO> sugerencias = new();
+    private FiltrosTiendaDTO? filtros;
+    private ResultadoCatalogoTiendaDTO? catalogo;
+    private HashSet<int> etiquetasSeleccionadas = new();
+    private HashSet<int> marcasSeleccionadas = new();
+    private HashSet<int> coloresSeleccionados = new();
+    private CancellationTokenSource? sugerenciaCts;
+    private string textoBusqueda = string.Empty;
+    private string? errorCarga;
+    private int indiceBanner;
+    private int indiceSugerencia = -1;
+    private int pagina = 1;
+    private bool cargandoCatalogo = true;
+    private const int TamanoPagina = 12;
+    private int TotalPaginas => catalogo == null ? 1 : Math.Max(1, (int)Math.Ceiling(catalogo.Total / (double)catalogo.TamanoPagina));
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var bannersTask = http.Get<List<BannerTiendaPublicoDTO>>("api/tienda/banners");
+            var destacadosTask = http.Get<List<VarianteCatalogoTiendaDTO>>("api/tienda/destacados");
+            var filtrosTask = http.Get<FiltrosTiendaDTO>("api/tienda/filtros");
+            await Task.WhenAll(bannersTask, destacadosTask, filtrosTask);
+
+            var bannersResponse = await bannersTask;
+            var destacadosResponse = await destacadosTask;
+            var filtrosResponse = await filtrosTask;
+            if (!bannersResponse.Error) banners = bannersResponse.Respuesta ?? new();
+            if (!destacadosResponse.Error) destacados = destacadosResponse.Respuesta ?? new();
+            if (!filtrosResponse.Error) filtros = filtrosResponse.Respuesta;
+
+            if (bannersResponse.Error || destacadosResponse.Error || filtrosResponse.Error)
+                errorCarga = "No se pudo cargar todo el contenido de la tienda. Podés volver a intentarlo más tarde.";
+        }
+        catch (Exception ex)
+        {
+            errorCarga = $"No se pudo cargar la tienda: {ex.Message}";
+        }
+
+        await CargarCatalogoAsync();
+    }
+
+    private async Task CargarCatalogoAsync()
+    {
+        cargandoCatalogo = true;
+        var partes = new List<string> { $"pagina={pagina}", $"tamanoPagina={TamanoPagina}" };
+        if (!string.IsNullOrWhiteSpace(textoBusqueda)) partes.Add($"q={Uri.EscapeDataString(textoBusqueda.Trim())}");
+        partes.AddRange(etiquetasSeleccionadas.Select(id => $"etiquetaId={id}"));
+        partes.AddRange(marcasSeleccionadas.Select(id => $"marcaId={id}"));
+        partes.AddRange(coloresSeleccionados.Select(id => $"colorId={id}"));
+
+        try
+        {
+            var respuesta = await http.Get<ResultadoCatalogoTiendaDTO>($"api/tienda/catalogo?{string.Join("&", partes)}");
+            if (respuesta.Error)
+                errorCarga = await respuesta.ObtenerMensajeAsync();
+            else
+                catalogo = respuesta.Respuesta;
+        }
+        catch (Exception ex) { errorCarga = $"No se pudo cargar el catálogo: {ex.Message}"; }
+        finally { cargandoCatalogo = false; }
+    }
+
+    private async Task AlEscribirBusqueda(ChangeEventArgs args)
+    {
+        textoBusqueda = args.Value?.ToString() ?? string.Empty;
+        pagina = 1;
+        sugerenciaCts?.Cancel();
+        sugerenciaCts?.Dispose();
+        sugerencias.Clear();
+        indiceSugerencia = -1;
+        if (textoBusqueda.Trim().Length < 2) return;
+
+        var cts = new CancellationTokenSource();
+        sugerenciaCts = cts;
+        try
+        {
+            await Task.Delay(250, cts.Token);
+            var respuesta = await http.Get<List<VarianteCatalogoTiendaDTO>>(
+                $"api/tienda/sugerencias?texto={Uri.EscapeDataString(textoBusqueda.Trim())}");
+            if (!cts.IsCancellationRequested && !respuesta.Error)
+                sugerencias = respuesta.Respuesta ?? new();
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    private async Task TeclaBusqueda(KeyboardEventArgs args)
+    {
+        if (args.Key == "Enter")
+        {
+            if (indiceSugerencia >= 0 && indiceSugerencia < sugerencias.Count)
+                AbrirVariante(sugerencias[indiceSugerencia].Id);
+            else
+                await Buscar();
+        }
+        else if (args.Key == "ArrowDown" && sugerencias.Count > 0)
+            indiceSugerencia = (indiceSugerencia + 1) % sugerencias.Count;
+        else if (args.Key == "ArrowUp" && sugerencias.Count > 0)
+            indiceSugerencia = indiceSugerencia <= 0 ? sugerencias.Count - 1 : indiceSugerencia - 1;
+        else if (args.Key == "Escape")
+            sugerencias.Clear();
+    }
+
+    private async Task Buscar()
+    {
+        sugerenciaCts?.Cancel();
+        sugerencias.Clear();
+        pagina = 1;
+        await CargarCatalogoAsync();
+    }
+
+    private async Task LimpiarBusqueda()
+    {
+        textoBusqueda = string.Empty;
+        sugerencias.Clear();
+        pagina = 1;
+        await CargarCatalogoAsync();
+    }
+
+    private async Task CambiarFiltro(TipoFiltro tipo, int id)
+    {
+        var seleccionados = tipo switch
+        {
+            TipoFiltro.Marca => marcasSeleccionadas,
+            TipoFiltro.Color => coloresSeleccionados,
+            _ => etiquetasSeleccionadas
+        };
+        if (!seleccionados.Add(id)) seleccionados.Remove(id);
+        pagina = 1;
+        await CargarCatalogoAsync();
+    }
+
+    private async Task LimpiarFiltros()
+    {
+        etiquetasSeleccionadas.Clear();
+        marcasSeleccionadas.Clear();
+        coloresSeleccionados.Clear();
+        pagina = 1;
+        await CargarCatalogoAsync();
+    }
+
+    private async Task PaginaAnterior() { if (pagina > 1) { pagina--; await CargarCatalogoAsync(); } }
+    private async Task PaginaSiguiente() { if (pagina < TotalPaginas) { pagina++; await CargarCatalogoAsync(); } }
+
+    private void AbrirVariante(int id)
+    {
+        sugerencias.Clear();
+        Navigation.NavigateTo($"/producto/variante/{id}");
+    }
+
+    private string EnlaceBanner(BannerTiendaPublicoDTO banner) =>
+        !string.IsNullOrWhiteSpace(banner.UrlDestino) ? banner.UrlDestino
+        : banner.ProductoId.HasValue ? $"/producto/{banner.ProductoId.Value}" : "/";
+
+    private void BannerAnterior() => indiceBanner = (indiceBanner - 1 + banners.Count) % banners.Count;
+    private void BannerSiguiente() => indiceBanner = (indiceBanner + 1) % banners.Count;
+    private void IrABanner(int indice) => indiceBanner = indice;
+
+    public void Dispose()
+    {
+        sugerenciaCts?.Cancel();
+        sugerenciaCts?.Dispose();
+    }
+
+    private enum TipoFiltro { Etiqueta, Marca, Color }
+}

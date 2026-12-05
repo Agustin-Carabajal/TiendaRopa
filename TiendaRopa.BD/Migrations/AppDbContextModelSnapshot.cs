@@ -244,6 +244,67 @@ namespace TiendaRopa.BD.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
+            modelBuilder.Entity("TiendaRopa.BD.Datos.Entity.BannerTienda", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("EstadoRegistro")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("FechaFin")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("FechaInicio")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("Habilitado")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Observacion")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("Orden")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("ProductoId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("PromocionId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Texto")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Titulo")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<string>("UrlDestino")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("UrlImagen")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProductoId");
+
+                    b.HasIndex("PromocionId");
+
+                    b.HasIndex("Habilitado", "Orden");
+
+                    b.ToTable("BannersTienda", (string)null);
+                });
+
             modelBuilder.Entity("TiendaRopa.BD.Datos.Entity.Carrito", b =>
                 {
                     b.Property<int>("Id")
@@ -526,16 +587,16 @@ namespace TiendaRopa.BD.Migrations
 
                     b.Property<string>("Estado")
                         .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
 
                     b.Property<int>("EstadoRegistro")
                         .HasColumnType("integer");
 
-                    b.Property<DateTime>("HoraInicio")
+                    b.Property<DateTime?>("HoraInicio")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<DateTime>("HoraLlegada")
+                    b.Property<DateTime?>("HoraLlegada")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Observacion")
@@ -550,7 +611,7 @@ namespace TiendaRopa.BD.Migrations
                     b.HasIndex("VentaId")
                         .IsUnique();
 
-                    b.ToTable("Envios");
+                    b.ToTable("Envios", (string)null);
                 });
 
             modelBuilder.Entity("TiendaRopa.BD.Datos.Entity.Etiqueta", b =>
@@ -862,6 +923,91 @@ namespace TiendaRopa.BD.Migrations
                     b.ToTable("ProductosColores");
                 });
 
+            modelBuilder.Entity("TiendaRopa.BD.Datos.Entity.Promocion", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Acumulable")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Descripcion")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<int>("EstadoRegistro")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("FechaFin")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("FechaInicio")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("Habilitada")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("Observacion")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<bool>("SoloWeb")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<decimal>("Valor")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Habilitada", "FechaInicio", "FechaFin");
+
+                    b.ToTable("Promociones", (string)null);
+                });
+
+            modelBuilder.Entity("TiendaRopa.BD.Datos.Entity.PromocionProducto", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("EstadoRegistro")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Observacion")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("ProductoId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("PromocionId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProductoId");
+
+                    b.HasIndex("PromocionId", "ProductoId")
+                        .IsUnique();
+
+                    b.ToTable("PromocionesProductos", (string)null);
+                });
+
             modelBuilder.Entity("TiendaRopa.BD.Datos.Entity.Proveedor", b =>
                 {
                     b.Property<int>("Id")
@@ -974,6 +1120,68 @@ namespace TiendaRopa.BD.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Talles");
+                });
+
+            modelBuilder.Entity("TiendaRopa.BD.Datos.Entity.TransaccionPago", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ClaveIdempotencia")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<int>("EstadoRegistro")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("FechaActualizacion")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("IdentificadorExterno")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<string>("MetodoPago")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<decimal>("Monto")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Observacion")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Proveedor")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<int>("VentaId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClaveIdempotencia")
+                        .IsUnique();
+
+                    b.HasIndex("VentaId");
+
+                    b.HasIndex("Proveedor", "IdentificadorExterno");
+
+                    b.ToTable("TransaccionesPago", (string)null);
                 });
 
             modelBuilder.Entity("TiendaRopa.BD.Datos.Entity.Variante", b =>
@@ -1200,6 +1408,23 @@ namespace TiendaRopa.BD.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("TiendaRopa.BD.Datos.Entity.BannerTienda", b =>
+                {
+                    b.HasOne("TiendaRopa.BD.Datos.Entity.Producto", "Producto")
+                        .WithMany()
+                        .HasForeignKey("ProductoId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("TiendaRopa.BD.Datos.Entity.Promocion", "Promocion")
+                        .WithMany()
+                        .HasForeignKey("PromocionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Producto");
+
+                    b.Navigation("Promocion");
+                });
+
             modelBuilder.Entity("TiendaRopa.BD.Datos.Entity.Carrito", b =>
                 {
                     b.HasOne("TiendaRopa.BD.Datos.Entity.Cliente", "Cliente")
@@ -1381,6 +1606,36 @@ namespace TiendaRopa.BD.Migrations
                     b.Navigation("Producto");
                 });
 
+            modelBuilder.Entity("TiendaRopa.BD.Datos.Entity.PromocionProducto", b =>
+                {
+                    b.HasOne("TiendaRopa.BD.Datos.Entity.Producto", "Producto")
+                        .WithMany()
+                        .HasForeignKey("ProductoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("TiendaRopa.BD.Datos.Entity.Promocion", "Promocion")
+                        .WithMany("Productos")
+                        .HasForeignKey("PromocionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Producto");
+
+                    b.Navigation("Promocion");
+                });
+
+            modelBuilder.Entity("TiendaRopa.BD.Datos.Entity.TransaccionPago", b =>
+                {
+                    b.HasOne("TiendaRopa.BD.Datos.Entity.Venta", "Venta")
+                        .WithMany()
+                        .HasForeignKey("VentaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Venta");
+                });
+
             modelBuilder.Entity("TiendaRopa.BD.Datos.Entity.Variante", b =>
                 {
                     b.HasOne("TiendaRopa.BD.Datos.Entity.ProductoColor", "ProductoColor")
@@ -1452,6 +1707,11 @@ namespace TiendaRopa.BD.Migrations
                     b.Navigation("Carritos");
 
                     b.Navigation("Ventas");
+                });
+
+            modelBuilder.Entity("TiendaRopa.BD.Datos.Entity.Promocion", b =>
+                {
+                    b.Navigation("Productos");
                 });
 
             modelBuilder.Entity("TiendaRopa.BD.Datos.Entity.Venta", b =>

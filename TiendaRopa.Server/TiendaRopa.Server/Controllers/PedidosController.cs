@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using TiendaRopa.BD.Datos.Entity;
 using TiendaRopa.Repositorio.Repositorios.PedidosRep;
 using TiendaRopa.Server.Services;
@@ -19,6 +20,7 @@ namespace TiendaRopa.Server.Controllers
             _detallePedidoRepositorio = detallePedidoRepositorio;
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpGet]
         public async Task<ActionResult<IEnumerable<PedidoDTO>>> Get()
         {
@@ -36,6 +38,7 @@ namespace TiendaRopa.Server.Controllers
             return Ok(dtos);
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpGet("{id}")]
         public async Task<ActionResult<PedidoDTO>> Get(int id)
         {
@@ -113,6 +116,7 @@ namespace TiendaRopa.Server.Controllers
             return NoContent();
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpGet("{id:int}/recibo.pdf")]
         public async Task<IActionResult> DescargarReciboPdf(int id)
         {

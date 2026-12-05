@@ -1,0 +1,617 @@
+@page "/admin/tienda/configuracion"
+@attribute [Authorize(Roles = "Admin")]
+@rendermode InteractiveAuto
+@using Microsoft.AspNetCore.Authorization
+@using TiendaRopa.Shared.DTO.Producto_y_mas
+@using TiendaRopa.Shared.DTO.TiendaWeb
+@using TiendaRopa.Shared.ENUM
+@using TiendaRopa.Servicio.ServiciosTienda
+@inject IConfiguracionTiendaServicio configuracionTienda
+
+<div class="configuracion-tienda-page">
+    <div class="container-fluid mt-4">
+        <div class="configuracion-heading mb-4">
+            <span class="configuracion-heading-spacer" aria-hidden="true"></span>
+            <div class="configuracion-heading-text">
+                <h2 class="page-title">Configuración de la tienda web</h2>
+                <p class="texto-suave mb-0">Administrá el carrusel de inicio y las promociones publicadas.</p>
+            </div>
+            <button class="btn-fb btn-fb-ghost" @onclick="CargarDatos" disabled="@cargando">
+                <i class="bi bi-arrow-clockwise"></i> Actualizar
+            </button>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(mensaje))
+        {
+            <div class="alerta-fb @(esError ? "alerta-fb-error" : "alerta-fb-info")" role="status">@mensaje</div>
+        }
+
+        <div class="config-tabs mb-4" role="tablist" aria-label="Configuración de la tienda">
+            <button class="config-tab @(seccionActiva == "banners" ? "activo" : "")" @onclick='() => CambiarSeccion("banners")'>
+                <i class="bi bi-images"></i> Carrusel y banners
+            </button>
+            <button class="config-tab @(seccionActiva == "promociones" ? "activo" : "")" @onclick='() => CambiarSeccion("promociones")'>
+                <i class="bi bi-tags"></i> Promociones
+            </button>
+        </div>
+
+        @if (cargando)
+        {
+            <div class="text-center my-5">
+                <div class="spinner-border" role="status"></div>
+                <p class="mt-2 texto-suave">Cargando configuración...</p>
+            </div>
+        }
+        else if (seccionActiva == "banners")
+        {
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h3 class="titulo-seccion mb-0">Elementos del carrusel</h3>
+                <button class="btn-fb btn-fb-primary" @onclick="NuevoBanner">
+                    <i class="bi bi-plus-circle"></i> Agregar banner
+                </button>
+            </div>
+
+            @if (mostrarFormBanner)
+            {
+                <section class="editor-card mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h4 class="mb-0">@(editandoBanner ? "Editar banner" : "Nuevo banner")</h4>
+                        <button type="button" class="btn-close" aria-label="Cerrar" @onclick="CerrarFormBanner"></button>
+                    </div>
+                    <EditForm Model="bannerForm" OnSubmit="EnviarFormularioBanner">
+                        <DataAnnotationsValidator />
+                        <ValidationSummary class="alerta-fb alerta-fb-error mb-3" />
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Título</label>
+                                <InputText @bind-Value="bannerForm.Titulo" class="form-control" maxlength="150" />
+                                <ValidationMessage For="() => bannerForm.Titulo" class="mensaje-error" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="banner-imagen">Imagen del banner</label>
+                                <InputFile id="banner-imagen" OnChange="CargarImagenBanner"
+                                           class="form-control" accept="image/jpeg,image/png,image/webp" />
+                                <ValidationMessage For="() => bannerForm.UrlImagen" class="mensaje-error" />
+                                <small class="texto-suave">JPG, PNG o WebP. Máximo 2 MB.</small>
+                                @if (!string.IsNullOrWhiteSpace(bannerForm.UrlImagen))
+                                {
+                                    <div class="banner-imagen-preview">
+                                        <img src="@bannerForm.UrlImagen" alt="Vista previa del banner" />
+                                        <button type="button" class="btn-fb btn-fb-sm btn-fb-borrar"
+                                                @onclick="QuitarImagenBanner">Quitar imagen</button>
+                                    </div>
+                                }
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label">Texto</label>
+                                <InputTextArea @bind-Value="bannerForm.Texto" class="form-control" rows="2" maxlength="500" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Destino del banner (opcional)</label>
+                                <InputText @bind-Value="bannerForm.UrlDestino" class="form-control" maxlength="1000" placeholder="/producto/123 o URL" />
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label">Orden</label>
+                                <InputNumber @bind-Value="bannerForm.Orden" class="form-control" min="0" />
+                                <ValidationMessage For="() => bannerForm.Orden" class="mensaje-error" />
+                            </div>
+                            <div class="col-md-4 d-flex align-items-end">
+                                <div class="form-check form-switch mb-2">
+                                    <InputCheckbox @bind-Value="bannerForm.Habilitado" class="form-check-input" id="banner-habilitado" />
+                                    <label class="form-check-label" for="banner-habilitado">Mostrar en la tienda</label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Producto asociado (opcional)</label>
+                                <InputSelect @bind-Value="bannerForm.ProductoId" class="form-select">
+                                    <option value="">Sin producto</option>
+                                    @foreach (var producto in productos)
+                                    {
+                                        <option value="@producto.Id">@producto.Nombre</option>
+                                    }
+                                </InputSelect>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Promoción asociada (opcional)</label>
+                                <InputSelect @bind-Value="bannerForm.PromocionId" class="form-select">
+                                    <option value="">Sin promoción</option>
+                                    @foreach (var promocion in promociones ?? new())
+                                    {
+                                        <option value="@promocion.Id">@promocion.Nombre</option>
+                                    }
+                                </InputSelect>
+                                <small class="texto-suave">Elegí producto o promoción, no ambos.</small>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Visible desde (opcional)</label>
+                                <InputDate @bind-Value="bannerForm.FechaInicio" Type="InputDateType.DateTimeLocal" class="form-control" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Visible hasta (opcional)</label>
+                                <InputDate @bind-Value="bannerForm.FechaFin" Type="InputDateType.DateTimeLocal" class="form-control" />
+                            </div>
+                        </div>
+                        @if (!string.IsNullOrWhiteSpace(mensajeBannerForm))
+                        {
+                            <div class="alerta-fb alerta-fb-error mt-3" role="alert">@mensajeBannerForm</div>
+                        }
+                        <div class="d-flex justify-content-end gap-2 mt-4">
+                            <button type="button" class="btn-fb btn-fb-ghost" @onclick="CerrarFormBanner" disabled="@guardando">Cancelar</button>
+                            <button type="submit" class="btn-fb btn-fb-primary" disabled="@guardando">@(guardando ? "Guardando..." : "Guardar banner")</button>
+                        </div>
+                    </EditForm>
+                </section>
+            }
+
+            @if (banners == null || banners.Count == 0)
+            {
+                <div class="alerta-fb alerta-fb-info text-center">Todavía no hay banners configurados.</div>
+            }
+            else
+            {
+                <div class="tabla-fb">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                            <tr><th>Vista</th><th>Título</th><th>Asociación</th><th>Orden</th><th>Estado</th><th class="text-end">Acciones</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var banner in banners)
+                            {
+                                <tr>
+                                    <td><img class="banner-thumb" src="@banner.UrlImagen" alt="@banner.Titulo" /></td>
+                                    <td><strong>@banner.Titulo</strong><div class="texto-suave small">@banner.Texto</div></td>
+                                    <td>@(banner.ProductoNombre ?? banner.PromocionNombre ?? "Sin enlace asociado")</td>
+                                    <td>@banner.Orden</td>
+                                    <td><span class="estado-pill @(banner.Habilitado ? "estado-activo" : "estado-inactivo")">@(banner.Habilitado ? "Habilitado" : "Oculto")</span></td>
+                                    <td class="text-end acciones">
+                                        <button class="btn-fb btn-fb-sm btn-fb-editar" @onclick="() => EditarBanner(banner)">Editar</button>
+                                        <button class="btn-fb btn-fb-sm btn-fb-borrar" @onclick="() => EliminarBanner(banner)">Eliminar</button>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h3 class="titulo-seccion mb-0">Promociones</h3>
+                <button class="btn-fb btn-fb-primary" @onclick="NuevaPromocion">
+                    <i class="bi bi-plus-circle"></i> Crear promoción
+                </button>
+            </div>
+
+            @if (mostrarFormPromocion)
+            {
+                <section class="editor-card mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h4 class="mb-0">@(editandoPromocion ? "Editar promoción" : "Nueva promoción")</h4>
+                        <button type="button" class="btn-close" aria-label="Cerrar" @onclick="CerrarFormPromocion"></button>
+                    </div>
+                    <EditForm Model="promocionForm" OnValidSubmit="GuardarPromocion">
+                        <DataAnnotationsValidator />
+                        <ValidationSummary class="alerta-fb alerta-fb-error mb-3" />
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Nombre</label>
+                                <InputText @bind-Value="promocionForm.Nombre" class="form-control" maxlength="120" />
+                                <ValidationMessage For="() => promocionForm.Nombre" class="mensaje-error" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Tipo de promoción</label>
+                                <InputSelect @bind-Value="promocionForm.Tipo" class="form-select">
+                                    @foreach (var tipo in Enum.GetValues<TipoPromocion>())
+                                    {
+                                        <option value="@tipo">@TipoPromocionTexto(tipo)</option>
+                                    }
+                                </InputSelect>
+                            </div>
+                            @if (promocionForm.Tipo != TipoPromocion.DosPorUno)
+                            {
+                                <div class="col-md-4">
+                                    <label class="form-label">@(promocionForm.Tipo == TipoPromocion.Porcentaje ? "Descuento (%)" : "Precio promocional ($)")</label>
+                                    <InputNumber @bind-Value="promocionForm.Valor" class="form-control" min="0.01" step="0.01" />
+                                    <ValidationMessage For="() => promocionForm.Valor" class="mensaje-error" />
+                                </div>
+                            }
+                            <div class="col-12">
+                                <label class="form-label">Descripción</label>
+                                <InputTextArea @bind-Value="promocionForm.Descripcion" class="form-control" rows="2" maxlength="500" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Válida desde</label>
+                                <InputDate @bind-Value="promocionForm.FechaInicio" Type="InputDateType.DateTimeLocal" class="form-control" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Válida hasta</label>
+                                <InputDate @bind-Value="promocionForm.FechaFin" Type="InputDateType.DateTimeLocal" class="form-control" />
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label d-block">Productos incluidos</label>
+                                @if (productos.Count == 0)
+                                {
+                                    <p class="texto-suave">No hay productos activos para asociar.</p>
+                                }
+                                else
+                                {
+                                    <div class="producto-selector">
+                                        @foreach (var producto in productos)
+                                        {
+                                            <label class="producto-opcion">
+                                                <input type="checkbox" checked="@promocionForm.ProductoIds.Contains(producto.Id)"
+                                                       @onchange="e => CambiarProducto(producto.Id, e.Value is bool marcado && marcado)" />
+                                                <span>@producto.Nombre</span>
+                                            </label>
+                                        }
+                                    </div>
+                                }
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-check form-switch">
+                                    <InputCheckbox @bind-Value="promocionForm.Habilitada" class="form-check-input" id="promo-habilitada" />
+                                    <label class="form-check-label" for="promo-habilitada">Promoción habilitada</label>
+                                </div>
+                                <div class="form-check form-switch mt-2">
+                                    <InputCheckbox @bind-Value="promocionForm.SoloWeb" class="form-check-input" id="promo-solo-web" />
+                                    <label class="form-check-label" for="promo-solo-web">Sólo para compras web</label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-check form-switch">
+                                    <InputCheckbox @bind-Value="promocionForm.Acumulable" class="form-check-input" id="promo-acumulable" />
+                                    <label class="form-check-label" for="promo-acumulable">Acumulable con otras promociones</label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="d-flex justify-content-end gap-2 mt-4">
+                            <button type="button" class="btn-fb btn-fb-ghost" @onclick="CerrarFormPromocion">Cancelar</button>
+                            <button type="submit" class="btn-fb btn-fb-primary" disabled="@guardando">@(guardando ? "Guardando..." : "Guardar promoción")</button>
+                        </div>
+                    </EditForm>
+                </section>
+            }
+
+            @if (promociones == null || promociones.Count == 0)
+            {
+                <div class="alerta-fb alerta-fb-info text-center">Todavía no hay promociones configuradas.</div>
+            }
+            else
+            {
+                <div class="tabla-fb">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                            <tr><th>Promoción</th><th>Tipo / valor</th><th>Productos</th><th>Vigencia</th><th>Canal</th><th>Estado</th><th class="text-end">Acciones</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var promocion in promociones)
+                            {
+                                <tr>
+                                    <td><strong>@promocion.Nombre</strong><div class="texto-suave small">@promocion.Descripcion</div></td>
+                                    <td>@TipoPromocionTexto(promocion.Tipo) @ValorPromocion(promocion)</td>
+                                    <td>@(promocion.Productos.Count == 0 ? "—" : string.Join(", ", promocion.Productos))</td>
+                                    <td>@promocion.FechaInicio.ToString("dd/MM/yy") – @promocion.FechaFin.ToString("dd/MM/yy")</td>
+                                    <td>@(promocion.SoloWeb ? "Sólo web" : "Todos")</td>
+                                    <td><span class="estado-pill @(promocion.Habilitada ? "estado-activo" : "estado-inactivo")">@(promocion.Habilitada ? "Habilitada" : "Pausada")</span></td>
+                                    <td class="text-end acciones">
+                                        <button class="btn-fb btn-fb-sm btn-fb-editar" @onclick="() => EditarPromocion(promocion)">Editar</button>
+                                        <button class="btn-fb btn-fb-sm btn-fb-borrar" @onclick="() => EliminarPromocion(promocion)">Eliminar</button>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        }
+    </div>
+</div>
+
+@code {
+    private List<BannerTiendaDTO>? banners;
+    private List<PromocionDTO>? promociones;
+    private List<ProductoMostrarDTO> productos = new();
+    private BannerTiendaDTO bannerForm = new() { Habilitado = true };
+    private PromocionDTO promocionForm = CrearPromocionVacia();
+    private string seccionActiva = "banners";
+    private string? mensaje;
+    private string? mensajeBannerForm;
+    private bool esError;
+    private bool cargando;
+    private bool guardando;
+    private bool mostrarFormBanner;
+    private bool mostrarFormPromocion;
+    private bool editandoBanner;
+    private bool editandoPromocion;
+
+    protected override async Task OnInitializedAsync() => await CargarDatos();
+
+    private async Task CargarDatos()
+    {
+        cargando = true;
+        mensaje = null;
+        try
+        {
+            // Los repositorios del servidor comparten un DbContext por solicitud/circuito,
+            // por lo que estas consultas deben ejecutarse una después de la otra.
+            banners = await configuracionTienda.ListarBannersAsync();
+            promociones = await configuracionTienda.ListarPromocionesAsync();
+            productos = await configuracionTienda.ListarProductosAsync();
+        }
+        catch (Exception ex)
+        {
+            mensaje = $"No se pudo cargar la configuración: {ex.Message}";
+            esError = true;
+        }
+        finally
+        {
+            cargando = false;
+        }
+    }
+
+    private async Task CargarImagenBanner(InputFileChangeEventArgs args)
+    {
+        const long tamanoMaximoBytes = 2 * 1024 * 1024;
+        var archivo = args.File;
+        var tiposPermitidos = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "image/jpeg", "image/png", "image/webp"
+        };
+
+        if (!tiposPermitidos.Contains(archivo.ContentType))
+        {
+            MostrarErrorBanner("Elegí una imagen JPG, PNG o WebP.");
+            return;
+        }
+
+        if (archivo.Size > tamanoMaximoBytes)
+        {
+            MostrarErrorBanner("La imagen no puede superar los 2 MB.");
+            return;
+        }
+
+        try
+        {
+            await using var stream = archivo.OpenReadStream(tamanoMaximoBytes);
+            using var memoryStream = new MemoryStream();
+            await stream.CopyToAsync(memoryStream);
+            var contenido = Convert.ToBase64String(memoryStream.ToArray());
+            bannerForm.UrlImagen = $"data:{archivo.ContentType};base64,{contenido}";
+            mensajeBannerForm = null;
+            mensaje = null;
+            esError = false;
+        }
+        catch (Exception ex)
+        {
+            MostrarErrorBanner($"No se pudo leer la imagen: {ex.Message}");
+        }
+    }
+
+    private void QuitarImagenBanner()
+    {
+        bannerForm.UrlImagen = string.Empty;
+        mensajeBannerForm = null;
+        mensaje = null;
+    }
+
+    private void CambiarSeccion(string seccion) => seccionActiva = seccion;
+
+    private void NuevoBanner()
+    {
+        bannerForm = new BannerTiendaDTO { Habilitado = true, Orden = (banners?.Count ?? 0) + 1 };
+        mensajeBannerForm = null;
+        editandoBanner = false;
+        mostrarFormBanner = true;
+        mensaje = null;
+    }
+
+    private void EditarBanner(BannerTiendaDTO banner)
+    {
+        bannerForm = new BannerTiendaDTO
+        {
+            Id = banner.Id,
+            Titulo = banner.Titulo,
+            Texto = banner.Texto,
+            UrlImagen = banner.UrlImagen,
+            UrlDestino = banner.UrlDestino,
+            Orden = banner.Orden,
+            FechaInicio = banner.FechaInicio,
+            FechaFin = banner.FechaFin,
+            Habilitado = banner.Habilitado,
+            ProductoId = banner.ProductoId,
+            PromocionId = banner.PromocionId
+        };
+        mensajeBannerForm = null;
+        editandoBanner = true;
+        mostrarFormBanner = true;
+        mensaje = null;
+    }
+
+    private async Task EnviarFormularioBanner(EditContext editContext)
+    {
+        mensajeBannerForm = null;
+        if (!editContext.Validate())
+        {
+            MostrarErrorBanner("Completá el título y seleccioná una imagen antes de guardar.");
+            return;
+        }
+
+        await GuardarBanner();
+    }
+
+    private async Task GuardarBanner()
+    {
+        mensajeBannerForm = null;
+        if (bannerForm.ProductoId.HasValue && bannerForm.PromocionId.HasValue)
+        {
+            MostrarErrorBanner("Asociá el banner a un producto o a una promoción, no a ambos.");
+            return;
+        }
+
+        guardando = true;
+        try
+        {
+            if (editandoBanner)
+            {
+                var resultado = await configuracionTienda.ActualizarBannerAsync(bannerForm.Id, bannerForm);
+                if (!resultado.Exito)
+                {
+                    MostrarErrorBanner(resultado.Mensaje ?? "No se pudo actualizar el banner.");
+                    return;
+                }
+            }
+            else
+            {
+                var resultado = await configuracionTienda.CrearBannerAsync(bannerForm);
+                if (!resultado.Exito)
+                {
+                    MostrarErrorBanner(resultado.Mensaje ?? "No se pudo crear el banner.");
+                    return;
+                }
+            }
+
+            CerrarFormBanner();
+            await CargarDatos();
+            MostrarMensaje("Banner guardado correctamente.");
+        }
+        catch (Exception ex) { MostrarErrorBanner($"No se pudo guardar el banner: {ex.Message}"); }
+        finally { guardando = false; }
+    }
+
+    private async Task EliminarBanner(BannerTiendaDTO banner)
+    {
+        var resultado = await configuracionTienda.EliminarBannerAsync(banner.Id);
+        if (!resultado.Exito) { MostrarMensaje(resultado.Mensaje ?? "No se pudo eliminar el banner.", true); return; }
+        await CargarDatos();
+        MostrarMensaje("Banner eliminado.");
+    }
+
+    private void CerrarFormBanner()
+    {
+        mostrarFormBanner = false;
+        bannerForm = new BannerTiendaDTO();
+        mensajeBannerForm = null;
+    }
+
+    private void NuevaPromocion()
+    {
+        promocionForm = CrearPromocionVacia();
+        editandoPromocion = false;
+        mostrarFormPromocion = true;
+        mensaje = null;
+    }
+
+    private void EditarPromocion(PromocionDTO promocion)
+    {
+        promocionForm = new PromocionDTO
+        {
+            Id = promocion.Id,
+            Nombre = promocion.Nombre,
+            Descripcion = promocion.Descripcion,
+            Tipo = promocion.Tipo,
+            Valor = promocion.Valor,
+            FechaInicio = promocion.FechaInicio,
+            FechaFin = promocion.FechaFin,
+            Habilitada = promocion.Habilitada,
+            SoloWeb = promocion.SoloWeb,
+            Acumulable = promocion.Acumulable,
+            ProductoIds = promocion.ProductoIds.ToList()
+        };
+        editandoPromocion = true;
+        mostrarFormPromocion = true;
+        mensaje = null;
+    }
+
+    private async Task GuardarPromocion()
+    {
+        if (promocionForm.ProductoIds.Count == 0)
+        {
+            MostrarMensaje("Seleccioná al menos un producto para la promoción.", true);
+            return;
+        }
+
+        guardando = true;
+        try
+        {
+            if (editandoPromocion)
+            {
+                var resultado = await configuracionTienda.ActualizarPromocionAsync(promocionForm.Id, promocionForm);
+                if (!resultado.Exito)
+                {
+                    MostrarMensaje(resultado.Mensaje ?? "No se pudo actualizar la promoción.", true);
+                    return;
+                }
+            }
+            else
+            {
+                var resultado = await configuracionTienda.CrearPromocionAsync(promocionForm);
+                if (!resultado.Exito)
+                {
+                    MostrarMensaje(resultado.Mensaje ?? "No se pudo crear la promoción.", true);
+                    return;
+                }
+            }
+
+            CerrarFormPromocion();
+            await CargarDatos();
+            MostrarMensaje("Promoción guardada correctamente.");
+        }
+        catch (Exception ex) { MostrarMensaje($"No se pudo guardar la promoción: {ex.Message}", true); }
+        finally { guardando = false; }
+    }
+
+    private async Task EliminarPromocion(PromocionDTO promocion)
+    {
+        var resultado = await configuracionTienda.EliminarPromocionAsync(promocion.Id);
+        if (!resultado.Exito) { MostrarMensaje(resultado.Mensaje ?? "No se pudo eliminar la promoción.", true); return; }
+        await CargarDatos();
+        MostrarMensaje("Promoción eliminada.");
+    }
+
+    private void CambiarProducto(int id, bool seleccionado)
+    {
+        if (seleccionado && !promocionForm.ProductoIds.Contains(id)) promocionForm.ProductoIds.Add(id);
+        else if (!seleccionado) promocionForm.ProductoIds.Remove(id);
+    }
+
+    private void CerrarFormPromocion()
+    {
+        mostrarFormPromocion = false;
+        promocionForm = CrearPromocionVacia();
+    }
+
+    private void MostrarMensaje(string texto, bool error = false)
+    {
+        mensaje = texto;
+        esError = error;
+    }
+
+    private void MostrarErrorBanner(string texto)
+    {
+        mensajeBannerForm = texto;
+        MostrarMensaje(texto, true);
+    }
+
+    private static PromocionDTO CrearPromocionVacia() => new()
+    {
+        FechaInicio = DateTime.Today,
+        FechaFin = DateTime.Today.AddDays(7).AddHours(23).AddMinutes(59),
+        SoloWeb = true
+    };
+
+    private static string TipoPromocionTexto(TipoPromocion tipo) => tipo switch
+    {
+        TipoPromocion.Porcentaje => "Porcentaje de descuento",
+        TipoPromocion.PrecioFijo => "Precio promocional",
+        TipoPromocion.DosPorUno => "2x1",
+        _ => tipo.ToString()
+    };
+
+    private static string ValorPromocion(PromocionDTO promocion) => promocion.Tipo switch
+    {
+        TipoPromocion.Porcentaje => $"{promocion.Valor:0.##}%",
+        TipoPromocion.PrecioFijo => $"${promocion.Valor:N2}",
+        _ => string.Empty
+    };
+}

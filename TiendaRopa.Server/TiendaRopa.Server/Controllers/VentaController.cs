@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TiendaRopa.Repositorio.Repositorios.VentasRep;
 using TiendaRopa.Shared.DTO.Venta;
@@ -22,6 +23,7 @@ namespace TiendaRopa.Server.Controllers
         // ------------------------------------------------------------------
 
         // api/Venta/historial?canal=Presencial&desde=...&hasta=...&clienteId=...
+        [Authorize(Roles = "Admin")]
         [HttpGet("historial")]
         public async Task<ActionResult<List<VentaMostrarDTO>>> GetHistorial(
             [FromQuery] CanalVenta? canal, [FromQuery] DateTime? desde,
@@ -32,6 +34,7 @@ namespace TiendaRopa.Server.Controllers
             return Ok(lista);
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpGet("{id:int}")] //api/Venta/{id}
         public async Task<ActionResult<VentaDetalleDTO>> GetById(int id)
         {

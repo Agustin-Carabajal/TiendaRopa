@@ -1,0 +1,227 @@
+@page "/producto/{Id:int}"
+@page "/producto/variante/{VarianteId:int}"
+@layout TiendaLayout
+@rendermode InteractiveAuto
+@using System.Globalization
+@using TiendaRopa.Server.Client.Layout
+@using TiendaRopa.Shared.DTO.TiendaWeb
+@using TiendaRopa.Servicio.ServiciosHttp
+@using TiendaRopa.Servicio.ServiciosTienda
+@inject IHttpServicio http
+@inject NavigationManager Navigation
+@inject CarritoMemoriaServicio carrito
+
+<PageTitle>@(producto == null ? "Producto | Frida Boutique" : $"{producto.Nombre} | Frida Boutique")</PageTitle>
+
+<main class="producto-detalle-page">
+    <div class="container producto-detalle-container">
+        <a href="/" class="volver-tienda"><i class="bi bi-arrow-left"></i> Volver a la tienda</a>
+
+        @if (cargando)
+        {
+            <div class="detalle-cargando"><span class="spinner-border" role="status"></span><span>Cargando producto...</span></div>
+        }
+        else if (producto == null)
+        {
+            <div class="detalle-no-encontrado"><i class="bi bi-bag-x"></i><h1>No encontramos ese producto</h1><p>Puede que ya no esté disponible en la tienda.</p><a href="/" class="detalle-boton">Volver al inicio</a></div>
+        }
+        else
+        {
+            var variante = VarianteSeleccionada;
+            <div class="detalle-migas"><a href="/">Inicio</a><span>/</span><span>@producto.Nombre</span></div>
+            <section class="detalle-layout">
+                <div class="detalle-imagen-panel">
+                    @if (!string.IsNullOrWhiteSpace(variante?.ImagenUrl))
+                    {
+                        <img src="@variante.ImagenUrl" alt="@producto.Nombre - @variante.Color" class="detalle-imagen" />
+                    }
+                    else
+                    {
+                        <div class="detalle-imagen-vacia"><i class="bi bi-image"></i><span>Imagen no disponible</span></div>
+                    }
+                    @if (producto.Promociones.Count > 0)
+                    {
+                        <div class="detalle-promos">
+                            @foreach (var promo in producto.Promociones)
+                            {
+                                <span class="detalle-promo-badge">@TextoPromo(promo)</span>
+                            }
+                        </div>
+                    }
+                </div>
+
+                <div class="detalle-info">
+                    <span class="detalle-marca">@producto.Marca</span>
+                    <h1>@producto.Nombre</h1>
+                    @if (!string.IsNullOrWhiteSpace(producto.Descripcion))
+                    {
+                        <p class="detalle-descripcion">@producto.Descripcion</p>
+                    }
+
+                    @if (variante != null)
+                    {
+                        <div class="detalle-precio">
+                            @if (variante.PrecioOferta.HasValue)
+                            {
+                                <del>@variante.Precio.ToString("C2", cultura)</del>
+                                <strong>@variante.PrecioOferta.Value.ToString("C2", cultura)</strong>
+                            }
+                            else
+                            {
+                                <strong>@variante.Precio.ToString("C2", cultura)</strong>
+                            }
+                            <small>Precio por unidad</small>
+                        </div>
+                    }
+
+                    <div class="detalle-selector">
+                        <div class="detalle-selector-titulo"><span>Color</span><strong>@ColorSeleccionado</strong></div>
+                        <div class="detalle-opciones">
+                            @foreach (var grupo in GruposColor)
+                            {
+                                var colorId = grupo.Key;
+                                var colorNombre = grupo.First().Color;
+                                <button class="detalle-opcion @(colorId == colorSeleccionadoId ? "seleccionado" : "")"
+                                        @onclick="() => SeleccionarColor(colorId)" aria-pressed="@(colorId == colorSeleccionadoId)">
+                                    @colorNombre
+                                </button>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="detalle-selector">
+                        <div class="detalle-selector-titulo"><span>Talle</span><strong>@(variante?.Talle ?? "Elegí un talle")</strong></div>
+                        <div class="detalle-opciones">
+                            @foreach (var opcion in VariantesDelColor)
+                            {
+                                <button class="detalle-opcion talle-opcion @(opcion.Id == varianteSeleccionadaId ? "seleccionado" : "")"
+                                        disabled="@(opcion.Stock <= 0)" @onclick="() => SeleccionarVariante(opcion.Id)"
+                                        aria-pressed="@(opcion.Id == varianteSeleccionadaId)">
+                                    @opcion.Talle
+                                </button>
+                            }
+                        </div>
+                    </div>
+
+                    @if (variante != null)
+                    {
+                        <div class="detalle-stock @(variante.Stock > 0 ? "disponible" : "agotado")">
+                            @if (variante.Stock > 0)
+                            {
+                                <i class="bi bi-check-circle"></i><span>Disponible</span>
+                                @if (variante.Stock <= 3) { <small>Quedan @variante.Stock</small> }
+                            }
+                            else
+                            {
+                                <i class="bi bi-x-circle"></i><span>Sin stock en este talle</span>
+                            }
+                        </div>
+                    }
+
+                    @if (variante?.Etiquetas.Count > 0)
+                    {
+                        <div class="detalle-etiquetas">
+                            @foreach (var etiqueta in variante.Etiquetas)
+                            {
+                                <span>@etiqueta</span>
+                            }
+                        </div>
+                    }
+
+                    <div class="detalle-nota">El precio y la disponibilidad se confirman nuevamente al iniciar la compra.</div>
+                    @if (variante != null)
+                    {
+                        <div class="detalle-agregar-carrito">
+                            <label for="cantidad-carrito">Cantidad</label>
+                            <input id="cantidad-carrito" type="number" min="1" max="@variante.Stock" @bind="cantidadSeleccionada" />
+                            <button class="detalle-boton" disabled="@(variante.Stock <= 0)" @onclick="AgregarAlCarrito">
+                                <i class="bi bi-bag-plus"></i> Agregar al carrito
+                            </button>
+                        </div>
+                        @if (!string.IsNullOrWhiteSpace(mensajeCarrito))
+                        {
+                            <div class="detalle-nota" role="status">@mensajeCarrito <a href="/carrito">Ver carrito</a></div>
+                        }
+                    }
+                    <button class="detalle-boton-secundario" @onclick='() => Navigation.NavigateTo("/")'>Seguir explorando</button>
+                </div>
+            </section>
+        }
+    </div>
+</main>
+
+@code {
+    [Parameter] public int Id { get; set; }
+    [Parameter] public int? VarianteId { get; set; }
+
+    private readonly CultureInfo cultura = CultureInfo.GetCultureInfo("es-AR");
+    private ProductoDetalleTiendaDTO? producto;
+    private int colorSeleccionadoId;
+    private int varianteSeleccionadaId;
+    private int cantidadSeleccionada = 1;
+    private string? mensajeCarrito;
+    private bool cargando = true;
+
+    private IEnumerable<IGrouping<int, VarianteTiendaDTO>> GruposColor =>
+        producto?.Variantes.GroupBy(v => v.ColorId).OrderBy(g => g.First().Color) ?? Enumerable.Empty<IGrouping<int, VarianteTiendaDTO>>();
+
+    private IEnumerable<VarianteTiendaDTO> VariantesDelColor =>
+        producto?.Variantes.Where(v => v.ColorId == colorSeleccionadoId).OrderBy(v => v.Talle) ?? Enumerable.Empty<VarianteTiendaDTO>();
+
+    private VarianteTiendaDTO? VarianteSeleccionada => producto?.Variantes.FirstOrDefault(v => v.Id == varianteSeleccionadaId);
+    private string ColorSeleccionado => VariantesDelColor.FirstOrDefault()?.Color ?? string.Empty;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        cargando = true;
+        producto = null;
+        var respuesta = VarianteId.HasValue
+            ? await http.Get<ProductoDetalleTiendaDTO>($"api/tienda/variantes/{VarianteId.Value}")
+            : await http.Get<ProductoDetalleTiendaDTO>($"api/tienda/productos/{Id}");
+        if (!respuesta.Error && respuesta.Respuesta != null)
+        {
+            producto = respuesta.Respuesta;
+            var inicial = (VarianteId.HasValue
+                    ? producto.Variantes.FirstOrDefault(v => v.Id == VarianteId.Value)
+                    : null)
+                ?? producto.Variantes.OrderByDescending(v => v.Stock > 0).ThenBy(v => v.Talle).FirstOrDefault();
+            if (inicial != null)
+            {
+                colorSeleccionadoId = inicial.ColorId;
+                varianteSeleccionadaId = inicial.Id;
+            }
+        }
+        cargando = false;
+    }
+
+    private void SeleccionarColor(int id)
+    {
+        colorSeleccionadoId = id;
+        var variante = VariantesDelColor.OrderByDescending(v => v.Stock > 0).ThenBy(v => v.Talle).FirstOrDefault();
+        if (variante != null) varianteSeleccionadaId = variante.Id;
+    }
+
+    private void SeleccionarVariante(int id)
+    {
+        varianteSeleccionadaId = id;
+        cantidadSeleccionada = 1;
+        mensajeCarrito = null;
+    }
+
+    private void AgregarAlCarrito()
+    {
+        var variante = VarianteSeleccionada;
+        if (producto == null || variante == null || variante.Stock <= 0) return;
+        var cantidad = Math.Clamp(cantidadSeleccionada, 1, variante.Stock);
+        carrito.Agregar(producto, variante, cantidad);
+        mensajeCarrito = $"Agregamos {cantidad} unidad(es) al carrito.";
+    }
+
+    private static string TextoPromo(PromocionTiendaDTO promocion) => promocion.Tipo switch
+    {
+        TiendaRopa.Shared.ENUM.TipoPromocion.Porcentaje => $"{promocion.Valor:0.##}% de descuento",
+        TiendaRopa.Shared.ENUM.TipoPromocion.PrecioFijo => $"Precio web ${promocion.Valor:N2}",
+        TiendaRopa.Shared.ENUM.TipoPromocion.DosPorUno => "2x1",
+        _ => promocion.Nombre
+    };
+}

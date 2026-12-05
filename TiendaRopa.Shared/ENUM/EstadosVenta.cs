@@ -7,6 +7,7 @@ namespace TiendaRopa.Shared.ENUM
     public static class EstadosVenta
     {
         public const string Completada = "Completada";
+        public const string PendienteDePago = "Pendiente de pago";
         public const string Anulada = "Anulada";
     }
 }

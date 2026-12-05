@@ -7,7 +7,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace TiendaRopa.BD.Migrations
 {
     /// <inheritdoc />
-    public partial class InicioRender : Migration
+    public partial class Render : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -130,6 +130,29 @@ namespace TiendaRopa.BD.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_Pagos", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "Promociones",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "integer", nullable: false)
+                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    Nombre = table.Column<string>(type: "character varying(120)", maxLength: 120, nullable: false),
+                    Descripcion = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
+                    Tipo = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: false),
+                    Valor = table.Column<decimal>(type: "numeric(18,2)", nullable: false),
+                    FechaInicio = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    FechaFin = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    Habilitada = table.Column<bool>(type: "boolean", nullable: false),
+                    SoloWeb = table.Column<bool>(type: "boolean", nullable: false),
+                    Acumulable = table.Column<bool>(type: "boolean", nullable: false),
+                    EstadoRegistro = table.Column<int>(type: "integer", nullable: false),
+                    Observacion = table.Column<string>(type: "text", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Promociones", x => x.Id);
                 });
 
             migrationBuilder.CreateTable(
@@ -422,6 +445,42 @@ namespace TiendaRopa.BD.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "BannersTienda",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "integer", nullable: false)
+                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    Titulo = table.Column<string>(type: "character varying(150)", maxLength: 150, nullable: false),
+                    Texto = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
+                    UrlImagen = table.Column<string>(type: "text", nullable: false),
+                    UrlDestino = table.Column<string>(type: "character varying(1000)", maxLength: 1000, nullable: true),
+                    Orden = table.Column<int>(type: "integer", nullable: false),
+                    FechaInicio = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    FechaFin = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    Habilitado = table.Column<bool>(type: "boolean", nullable: false),
+                    ProductoId = table.Column<int>(type: "integer", nullable: true),
+                    PromocionId = table.Column<int>(type: "integer", nullable: true),
+                    EstadoRegistro = table.Column<int>(type: "integer", nullable: false),
+                    Observacion = table.Column<string>(type: "text", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_BannersTienda", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_BannersTienda_Productos_ProductoId",
+                        column: x => x.ProductoId,
+                        principalTable: "Productos",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_BannersTienda_Promociones_PromocionId",
+                        column: x => x.PromocionId,
+                        principalTable: "Promociones",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "ProductosColores",
                 columns: table => new
                 {
@@ -446,6 +505,34 @@ namespace TiendaRopa.BD.Migrations
                         name: "FK_ProductosColores_Productos_ProductoId",
                         column: x => x.ProductoId,
                         principalTable: "Productos",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "PromocionesProductos",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "integer", nullable: false)
+                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    PromocionId = table.Column<int>(type: "integer", nullable: false),
+                    ProductoId = table.Column<int>(type: "integer", nullable: false),
+                    EstadoRegistro = table.Column<int>(type: "integer", nullable: false),
+                    Observacion = table.Column<string>(type: "text", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_PromocionesProductos", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_PromocionesProductos_Productos_ProductoId",
+                        column: x => x.ProductoId,
+                        principalTable: "Productos",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_PromocionesProductos_Promociones_PromocionId",
+                        column: x => x.PromocionId,
+                        principalTable: "Promociones",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Restrict);
                 });
@@ -522,9 +609,9 @@ namespace TiendaRopa.BD.Migrations
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
                     Direccion = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
                     CostoEnvio = table.Column<decimal>(type: "numeric(18,2)", nullable: false),
-                    Estado = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
-                    HoraInicio = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    HoraLlegada = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    Estado = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: false),
+                    HoraInicio = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    HoraLlegada = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
                     VentaId = table.Column<int>(type: "integer", nullable: false),
                     EstadoRegistro = table.Column<int>(type: "integer", nullable: false),
                     Observacion = table.Column<string>(type: "text", nullable: false)
@@ -594,6 +681,35 @@ namespace TiendaRopa.BD.Migrations
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_PagosVenta_Ventas_VentaId",
+                        column: x => x.VentaId,
+                        principalTable: "Ventas",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "TransaccionesPago",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "integer", nullable: false)
+                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    Proveedor = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false),
+                    IdentificadorExterno = table.Column<string>(type: "character varying(150)", maxLength: 150, nullable: true),
+                    Estado = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
+                    MetodoPago = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: true),
+                    ClaveIdempotencia = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
+                    Monto = table.Column<decimal>(type: "numeric(18,2)", nullable: false),
+                    FechaCreacion = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    FechaActualizacion = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    VentaId = table.Column<int>(type: "integer", nullable: false),
+                    EstadoRegistro = table.Column<int>(type: "integer", nullable: false),
+                    Observacion = table.Column<string>(type: "text", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_TransaccionesPago", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_TransaccionesPago_Ventas_VentaId",
                         column: x => x.VentaId,
                         principalTable: "Ventas",
                         principalColumn: "Id",
@@ -773,6 +889,21 @@ namespace TiendaRopa.BD.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
+                name: "IX_BannersTienda_Habilitado_Orden",
+                table: "BannersTienda",
+                columns: new[] { "Habilitado", "Orden" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_BannersTienda_ProductoId",
+                table: "BannersTienda",
+                column: "ProductoId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_BannersTienda_PromocionId",
+                table: "BannersTienda",
+                column: "PromocionId");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_Carritos_ClienteId",
                 table: "Carritos",
                 column: "ClienteId");
@@ -887,6 +1018,38 @@ namespace TiendaRopa.BD.Migrations
                 column: "ProductoId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_Promociones_Habilitada_FechaInicio_FechaFin",
+                table: "Promociones",
+                columns: new[] { "Habilitada", "FechaInicio", "FechaFin" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_PromocionesProductos_ProductoId",
+                table: "PromocionesProductos",
+                column: "ProductoId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_PromocionesProductos_PromocionId_ProductoId",
+                table: "PromocionesProductos",
+                columns: new[] { "PromocionId", "ProductoId" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_TransaccionesPago_ClaveIdempotencia",
+                table: "TransaccionesPago",
+                column: "ClaveIdempotencia",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_TransaccionesPago_Proveedor_IdentificadorExterno",
+                table: "TransaccionesPago",
+                columns: new[] { "Proveedor", "IdentificadorExterno" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_TransaccionesPago_VentaId",
+                table: "TransaccionesPago",
+                column: "VentaId");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_Variantes_ProductoColorId",
                 table: "Variantes",
                 column: "ProductoColorId");
@@ -941,6 +1104,9 @@ namespace TiendaRopa.BD.Migrations
                 name: "AspNetUserTokens");
 
             migrationBuilder.DropTable(
+                name: "BannersTienda");
+
+            migrationBuilder.DropTable(
                 name: "DetallesPedidos");
 
             migrationBuilder.DropTable(
@@ -962,6 +1128,12 @@ namespace TiendaRopa.BD.Migrations
                 name: "PagosVenta");
 
             migrationBuilder.DropTable(
+                name: "PromocionesProductos");
+
+            migrationBuilder.DropTable(
+                name: "TransaccionesPago");
+
+            migrationBuilder.DropTable(
                 name: "VariantesEtiquetas");
 
             migrationBuilder.DropTable(
@@ -975,6 +1147,9 @@ namespace TiendaRopa.BD.Migrations
 
             migrationBuilder.DropTable(
                 name: "Pagos");
+
+            migrationBuilder.DropTable(
+                name: "Promociones");
 
             migrationBuilder.DropTable(
                 name: "Ventas");

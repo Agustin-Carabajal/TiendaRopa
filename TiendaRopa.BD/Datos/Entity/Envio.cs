@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using System.Text;
+using TiendaRopa.Shared.ENUM;
 
 namespace TiendaRopa.BD.Datos.Entity
 {
@@ -16,15 +17,13 @@ namespace TiendaRopa.BD.Datos.Entity
         [Column(TypeName = "decimal(18,2)")]
         public decimal CostoEnvio { get; set; }
 
-        [Required(ErrorMessage = "El estado del envío es obligatorio.")]
-        [MaxLength(100, ErrorMessage = "El estado del envío no puede exceder los 100 caracteres.")]
-        public string Estado { get; set; } = string.Empty;
+        public EstadoEnvio Estado { get; set; } = EstadoEnvio.EnPreparacion;
 
         
-        public DateTime HoraInicio { get; set; }
+        public DateTime? HoraInicio { get; set; }
 
         
-        public DateTime HoraLlegada { get; set; }
+        public DateTime? HoraLlegada { get; set; }
 
         public int VentaId { get; set; }
         public Venta? Venta { get; set; }

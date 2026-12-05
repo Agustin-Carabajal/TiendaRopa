@@ -17,6 +17,7 @@ namespace TiendaRopa.Server.Controllers
             this.repositorio = repositorio;
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpGet("listacolores")] //api/Color/listacolores
         public async Task<ActionResult<List<ColorMostrarDTO>>> GetLista()
         {
@@ -24,6 +25,7 @@ namespace TiendaRopa.Server.Controllers
             return Ok(lista);
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpGet("{id:int}")] //api/Color/{id}
         public async Task<ActionResult<ColorMostrarDTO>> GetById(int id)
         {
@@ -35,7 +37,7 @@ namespace TiendaRopa.Server.Controllers
             return Ok(entidad);
         }
 
-        //[Authorize(Roles = "Administrador")]
+        [Authorize(Roles = "Admin")]
         [HttpPost] //api/Color/Crear
         public async Task<ActionResult<int>> Post(ColorCrearDTO DTO)
         {
@@ -55,7 +57,7 @@ namespace TiendaRopa.Server.Controllers
             return CreatedAtAction(nameof(GetById), new { id = entidad.Id }, entidad.Id); ;
         }
 
-       // [Authorize(Roles = "Administrador")]
+        [Authorize(Roles = "Admin")]
         [HttpPut("editar/{id:int}")] //api/Color/Editar/{id}
         public async Task<ActionResult> Put(int id, Color DTO)
         {
@@ -67,7 +69,7 @@ namespace TiendaRopa.Server.Controllers
             return Ok($"Registro con el id: {id} actualizado correctamente.");
         }
 
-       // [Authorize(Roles = "Administrador")]
+        [Authorize(Roles = "Admin")]
         [HttpDelete("borrar/{id:int}")] //api/Color/Borrar/{id}
         public async Task<ActionResult> Delete(int id)
         {

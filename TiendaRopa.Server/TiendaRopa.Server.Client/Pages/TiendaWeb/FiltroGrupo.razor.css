@@ -1,0 +1,8 @@
+.filtro-grupo { border-bottom: 1px solid rgba(74,59,71,.1); padding: .8rem 0; }
+.filtro-grupo summary { color: #4A3B47; cursor: pointer; font-weight: 600; list-style: none; }
+.filtro-grupo summary::-webkit-details-marker { display: none; }
+.filtro-grupo summary::after { content: "＋"; float: right; color: #9B3D52; }
+.filtro-grupo[open] summary::after { content: "−"; }
+.filtro-opciones { display: grid; gap: .5rem; margin-top: .75rem; max-height: 190px; overflow-y: auto; }
+.filtro-opciones label { align-items: center; color: #655763; display: flex; font-size: .9rem; gap: .55rem; }
+.filtro-opciones input { accent-color: #9B3D52; height: 16px; width: 16px; }

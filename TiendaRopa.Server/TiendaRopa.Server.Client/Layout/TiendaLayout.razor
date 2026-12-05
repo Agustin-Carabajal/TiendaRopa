@@ -1,0 +1,96 @@
+@inherits LayoutComponentBase
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Components.Routing
+@using TiendaRopa.Servicio.ServiciosTienda
+@using System.Text.Json
+@implements IDisposable
+@inject CarritoMemoriaServicio carrito
+@inject IJSRuntime JS
+
+<div class="tienda-layout-shell">
+    <header class="tienda-header">
+        <div class="tienda-header-inner">
+            <NavLink class="tienda-logo" href="/" Match="NavLinkMatch.All">
+                <span class="tienda-logo-marca">Frida</span>
+                <span class="tienda-logo-subtitulo">BOUTIQUE</span>
+            </NavLink>
+            <nav class="tienda-nav" aria-label="Navegación de la tienda">
+                <NavLink href="/" Match="NavLinkMatch.All">Inicio</NavLink>
+                <a href="/#productos">Productos</a>
+                <NavLink href="/carrito"><i class="bi bi-bag"></i> Carrito (@carrito.CantidadTotal)</NavLink>
+            </nav>
+            <div class="tienda-header-cuenta">
+                <AuthorizeView>
+                    <Authorized>
+                        <span class="tienda-saludo">Hola, @context.User.Identity?.Name</span>
+                        <a href="/Account/Manage"><i class="bi bi-person-circle"></i> Mi cuenta</a>
+                        <form action="/Account/Logout" method="post">
+                            <AntiforgeryToken />
+                            <input type="hidden" name="ReturnUrl" value="/" />
+                            <button type="submit"><i class="bi bi-box-arrow-right"></i> Salir</button>
+                        </form>
+                    </Authorized>
+                    <NotAuthorized>
+                        <a href="/Account/Login"><i class="bi bi-person"></i> Ingresar</a>
+                        <a href="/Account/Register" class="tienda-registro">Crear cuenta</a>
+                    </NotAuthorized>
+                </AuthorizeView>
+                <AuthorizeView Roles="Admin">
+                    <Authorized>
+                        <a class="tienda-admin-link" href="/admin/tienda/configuracion" title="Configuración de la tienda"><i class="bi bi-gear"></i></a>
+                    </Authorized>
+                </AuthorizeView>
+            </div>
+        </div>
+    </header>
+
+    <div class="tienda-layout-body">@Body</div>
+
+    <footer class="tienda-footer">
+        <span>Frida Boutique</span>
+        <span>Encontrá tu próximo favorito.</span>
+    </footer>
+</div>
+
+@code {
+    private const string ClaveCarrito = "frida-carrito-temporal";
+    private bool carritoListo;
+
+    protected override void OnInitialized() => carrito.Cambio += ActualizarCarrito;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try
+        {
+            var json = await JS.InvokeAsync<string?>("sessionStorage.getItem", ClaveCarrito);
+            if (!string.IsNullOrWhiteSpace(json))
+            {
+                var items = JsonSerializer.Deserialize<List<LineaCarritoMemoria>>(json);
+                if (items != null) carrito.Restaurar(items);
+            }
+        }
+        catch { /* El carrito sigue disponible en memoria aunque sessionStorage no esté habilitado. */ }
+        finally
+        {
+            carritoListo = true;
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private void ActualizarCarrito() => _ = InvokeAsync(async () =>
+    {
+        StateHasChanged();
+        if (!carritoListo) return;
+        try
+        {
+            if (carrito.Lineas.Count == 0)
+                await JS.InvokeVoidAsync("sessionStorage.removeItem", ClaveCarrito);
+            else
+                await JS.InvokeVoidAsync("sessionStorage.setItem", ClaveCarrito, JsonSerializer.Serialize(carrito.Lineas));
+        }
+        catch { /* No persistir en servidor ni en base de datos; la sesión actual mantiene el carrito en memoria. */ }
+    });
+
+    public void Dispose() => carrito.Cambio -= ActualizarCarrito;
+}

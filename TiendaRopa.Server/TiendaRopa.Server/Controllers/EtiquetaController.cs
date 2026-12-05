@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TiendaRopa.BD.Datos.Entity;
 using TiendaRopa.Repositorio.Repositorios.ProductoRep;
@@ -13,6 +14,7 @@ namespace TiendaRopa.Server.Controllers
 
         public EtiquetaController(IEtiquetaRepositorio repositorio) => this.repositorio = repositorio;
 
+        [Authorize(Roles = "Admin")]
         [HttpGet("listaetiquetas")]
         public async Task<ActionResult<List<EtiquetaMostrarDTO>>> GetLista()
         {
@@ -20,6 +22,7 @@ namespace TiendaRopa.Server.Controllers
             return Ok(lista);
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpGet("{id:int}")]
         public async Task<ActionResult<EtiquetaMostrarDTO>> GetById(int id)
         {

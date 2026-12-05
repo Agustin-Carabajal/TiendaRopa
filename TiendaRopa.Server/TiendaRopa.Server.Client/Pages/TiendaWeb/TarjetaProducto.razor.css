@@ -1,0 +1,28 @@
+.producto-card-tienda {
+    background: #fff;
+    border: 1px solid rgba(74,59,71,.12);
+    border-radius: 16px;
+    color: #4A3B47;
+    cursor: pointer;
+    min-width: 0;
+    overflow: hidden;
+    transition: box-shadow .18s ease, transform .18s ease;
+}
+.producto-card-tienda:hover, .producto-card-tienda:focus-visible { box-shadow: 0 10px 26px rgba(74,59,71,.13); outline: none; transform: translateY(-3px); }
+.producto-card-imagen-wrap { aspect-ratio: 4 / 4.4; background: #FDE2E4; overflow: hidden; position: relative; }
+.producto-card-imagen { height: 100%; object-fit: cover; transition: transform .3s ease; width: 100%; }
+.producto-card-tienda:hover .producto-card-imagen { transform: scale(1.035); }
+.producto-card-imagen-vacia { align-items: center; color: #d4a4b7; display: flex; font-size: 2.3rem; height: 100%; justify-content: center; }
+.producto-card-badge { background: #9B3D52; border-radius: 999px; color: white; font-size: .72rem; font-weight: 700; left: .7rem; padding: .32rem .6rem; position: absolute; top: .7rem; }
+.producto-card-cuerpo { padding: .85rem .95rem 1rem; }
+.producto-card-marca { color: #7A6A77; font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; }
+.producto-card-cuerpo h3 { color: #4A3B47; font-size: 1rem; font-weight: 600; margin: .25rem 0 .45rem; min-height: 2.35rem; }
+.producto-card-variante { color: #7A6A77; font-size: .82rem; margin: -.25rem 0 .55rem; }
+.producto-card-etiquetas { display: flex; flex-wrap: wrap; gap: .3rem; min-height: 1.4rem; }
+.producto-card-etiquetas span { background: #E2ECE9; border-radius: 999px; color: #4A3B47; font-size: .68rem; padding: .15rem .45rem; }
+.producto-card-precio { display: flex; flex-direction: column; margin: .65rem 0; }
+.producto-card-precio del { color: #8a7c86; font-size: .77rem; }
+.producto-card-precio strong { color: #4A3B47; font-size: 1.08rem; }
+.producto-card-ver { background: #FAD2E1; border: 0; border-radius: 9px; color: #4A3B47; font-size: .85rem; font-weight: 600; padding: .5rem; width: 100%; }
+.producto-card-ver:hover { background: #f4bdd0; }
+@media (max-width: 520px) { .producto-card-cuerpo { padding: .65rem; } .producto-card-cuerpo h3 { font-size: .9rem; } .producto-card-precio strong { font-size: .95rem; } }

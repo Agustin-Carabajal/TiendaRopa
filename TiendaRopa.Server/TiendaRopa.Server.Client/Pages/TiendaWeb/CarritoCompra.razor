@@ -1,0 +1,209 @@
+@page "/carrito"
+@layout TiendaLayout
+@rendermode InteractiveAuto
+@implements IDisposable
+@using System.Globalization
+@using TiendaRopa.Server.Client.Layout
+@using TiendaRopa.Servicio.ServiciosTienda
+@using TiendaRopa.Shared.DTO.TiendaWeb
+@inject CarritoMemoriaServicio carrito
+@inject ICompraWebServicio compraServicio
+@inject NavigationManager Navigation
+
+<PageTitle>Carrito | Frida Boutique</PageTitle>
+
+<main class="carrito-page">
+    <div class="container carrito-container">
+        <a href="/" class="volver-tienda"><i class="bi bi-arrow-left"></i> Volver a la tienda</a>
+        <h1>Tu carrito</h1>
+
+        @if (ventaCreada != null)
+        {
+            <section class="carrito-confirmacion" role="status">
+                <i class="bi bi-check-circle"></i>
+                <h2>Recibimos tu pedido</h2>
+                <p>Pedido #@ventaCreada.VentaId · @ventaCreada.Estado · @ventaCreada.Monto.ToString("C2", cultura)</p>
+                <p>El pago y la coordinación de entrega o retiro se confirmarán con vos.</p>
+                @if (ventaCreada.Estado != "Completada")
+                {
+                    <button class="carrito-accion" disabled="@procesandoPago" @onclick="PagarConMercadoPago">
+                        @(procesandoPago ? "Conectando con Mercado Pago..." : "Pagar con Mercado Pago")
+                    </button>
+                    @if (!string.IsNullOrWhiteSpace(errorPago)) { <p class="carrito-error" role="alert">@errorPago</p> }
+                }
+                else { <p>Pago confirmado. ¡Gracias por tu compra!</p> }
+                <div class="carrito-whatsapp">
+                    <p>Para coordinar la entrega o el retiro, comunicate con nosotros en WhatsApp.</p>
+                    <a href="@EnlaceWhatsapp" target="_blank" rel="noopener noreferrer"><span class="whatsapp-icon" aria-hidden="true">&#9742;</span> WhatsApp · +54 9 11 0000-0000</a>
+                    <small>Número temporal de ejemplo; reemplazar por el WhatsApp de la tienda.</small>
+                </div>
+                <a href="/" class="carrito-accion">Seguir comprando</a>
+            </section>
+        }
+        else if (carrito.Lineas.Count == 0)
+        {
+            <section class="carrito-vacio"><i class="bi bi-bag"></i><h2>Tu carrito está vacío</h2><p>Elegí una prenda y la guardamos acá mientras navegás.</p><a href="/" class="carrito-accion">Ver productos</a></section>
+        }
+        else
+        {
+            <div class="carrito-layout">
+                <section class="carrito-lineas" aria-label="Productos en el carrito">
+                    @foreach (var linea in carrito.Lineas)
+                    {
+                        <article class="carrito-linea" @key="linea.VarianteId">
+                            @if (!string.IsNullOrWhiteSpace(linea.ImagenUrl))
+                            {
+                                <img src="@linea.ImagenUrl" alt="@linea.Nombre" />
+                            }
+                            else
+                            {
+                                <div class="carrito-imagen-vacia"><i class="bi bi-image"></i></div>
+                            }
+                            <div class="carrito-linea-datos">
+                                <small>@linea.Marca</small>
+                                <h2>@linea.Nombre</h2>
+                                <p>@linea.Color · Talle @linea.Talle</p>
+                                <strong>@linea.PrecioUnitario.ToString("C2", cultura)</strong>
+                                <div class="carrito-cantidad">
+                                    <label for="cantidad-@linea.VarianteId">Cantidad</label>
+                                    <input id="cantidad-@linea.VarianteId" type="number" min="1" max="@linea.StockDisponible" value="@linea.Cantidad" @onchange="e => CambiarCantidad(linea.VarianteId, e)" />
+                                    <button type="button" @onclick="() => carrito.Quitar(linea.VarianteId)">Quitar</button>
+                                </div>
+                            </div>
+                            <strong class="carrito-linea-subtotal">@((linea.PrecioUnitario * linea.Cantidad).ToString("C2", cultura))</strong>
+                        </article>
+                    }
+                </section>
+
+                <aside class="carrito-resumen">
+                    <h2>Entrega</h2>
+                    <div class="carrito-entrega-opciones">
+                        <label><input type="radio" name="entrega" checked="@(!requiereEnvio)" @onchange="_ => CambiarEntrega(false)" /> Retiro en la tienda</label>
+                        <label><input type="radio" name="entrega" checked="@requiereEnvio" @onchange="_ => CambiarEntrega(true)" /> Envío a domicilio</label>
+                    </div>
+                    @if (requiereEnvio)
+                    {
+                        <label class="carrito-direccion-label" for="direccion-envio">Dirección de entrega</label>
+                        <input id="direccion-envio" class="form-control" maxlength="200" @bind="direccionEnvio" placeholder="Calle, número, piso y localidad" />
+                        <small>El costo y el horario se coordinan manualmente por WhatsApp; no están incluidos en el total.</small>
+                    }
+                    else
+                    {
+                        <p class="carrito-aviso-entrega">Retirás tu compra en la tienda. Coordinamos por WhatsApp el horario.</p>
+                    }
+
+                    <div class="carrito-resumen-total"><span>Subtotal de productos</span><strong>@carrito.Subtotal.ToString("C2", cultura)</strong></div>
+                    <small>Al confirmar, registramos el pedido y luego podés pagar en Mercado Pago.</small>
+                    @if (!string.IsNullOrWhiteSpace(error))
+                    {
+                        <div class="carrito-error" role="alert">@error</div>
+                        @if (requiereInicioSesion)
+                        {
+                            <p>Iniciá sesión o creá tu cuenta en otra pestaña. Este carrito seguirá abierto mientras no cierres esta pestaña.</p>
+                            <a href="/Account/Login?returnUrl=%2Fcarrito">Iniciar sesión</a>
+                            <a href="/Account/Register?returnUrl=%2Fcarrito">Crear cuenta</a>
+                        }
+                    }
+                    <button class="carrito-accion carrito-confirmar" disabled="@(procesando || (requiereEnvio && string.IsNullOrWhiteSpace(direccionEnvio)))" @onclick="ConfirmarCompra">
+                        @(procesando ? "Registrando pedido..." : "Confirmar pedido")
+                    </button>
+                    <div class="carrito-whatsapp">
+                        <p>Para coordinar la entrega o el retiro, comunicate con nosotros en WhatsApp.</p>
+                        <a href="@EnlaceWhatsapp" target="_blank" rel="noopener noreferrer">
+                            <span class="whatsapp-icon" aria-hidden="true">&#9742;</span> WhatsApp · +54 9 11 0000-0000
+                        </a>
+                        <small>Número temporal de ejemplo; reemplazar por el WhatsApp de la tienda.</small>
+                    </div>
+                </aside>
+            </div>
+        }
+    </div>
+</main>
+
+@code {
+    private readonly CultureInfo cultura = CultureInfo.GetCultureInfo("es-AR");
+    private bool requiereEnvio;
+    private bool procesando;
+    private bool requiereInicioSesion;
+    private string direccionEnvio = string.Empty;
+    private string? error;
+    private CompraWebResultadoDTO? ventaCreada;
+    private bool procesandoPago;
+    private string? errorPago;
+    [SupplyParameterFromQuery(Name = "ventaId")] public int? VentaIdRetorno { get; set; }
+    private const string MensajeWhatsapp = "Hola, quiero coordinar la entrega o el retiro de mi pedido.";
+    private string EnlaceWhatsapp => "https://wa.me/5491100000000?text=" + Uri.EscapeDataString(MensajeWhatsapp);
+
+    protected override void OnInitialized() => carrito.Cambio += ActualizarCarrito;
+    protected override async Task OnParametersSetAsync()
+    {
+        if (VentaIdRetorno is not int id || id <= 0) return;
+        var estado = await compraServicio.ConsultarPagoAsync(id);
+        if (estado is null) return;
+        ventaCreada = new CompraWebResultadoDTO { VentaId = estado.VentaId, Estado = estado.EstadoVenta, Monto = estado.Monto };
+        if (estado.EstadoVenta != "Completada" && estado.EstadoPago == "sin iniciar") errorPago = "El pago todavía no figura confirmado. Si ya pagaste, esperá unos segundos y actualizá la página.";
+    }
+    private void ActualizarCarrito() => _ = InvokeAsync(StateHasChanged);
+    private void CambiarEntrega(bool envio) { requiereEnvio = envio; error = null; }
+
+    private void CambiarCantidad(int varianteId, ChangeEventArgs args)
+    {
+        if (int.TryParse(args.Value?.ToString(), out var cantidad)) carrito.CambiarCantidad(varianteId, cantidad);
+    }
+
+    private async Task ConfirmarCompra()
+    {
+        if (procesando || carrito.Lineas.Count == 0) return;
+        if (requiereEnvio && string.IsNullOrWhiteSpace(direccionEnvio))
+        {
+            error = "Ingresá una dirección para coordinar el envío.";
+            return;
+        }
+
+        procesando = true;
+        error = null;
+        requiereInicioSesion = false;
+        try
+        {
+            var request = new CompraWebCrearDTO
+            {
+                RequiereEnvio = requiereEnvio,
+                DireccionEnvio = requiereEnvio ? direccionEnvio.Trim() : null,
+                Items = carrito.Lineas.Select(x => new LineaCompraWebDTO { VarianteId = x.VarianteId, Cantidad = x.Cantidad }).ToList()
+            };
+            var respuesta = await compraServicio.CrearAsync(request);
+            if (!respuesta.Exito)
+            {
+                error = respuesta.Mensaje;
+                requiereInicioSesion = respuesta.RequiereInicioSesion;
+                return;
+            }
+
+            ventaCreada = respuesta.Compra;
+            carrito.Limpiar();
+        }
+        catch
+        {
+            error = "No pudimos registrar el pedido. Revisá tu conexión y volvé a intentar.";
+        }
+        finally { procesando = false; }
+    }
+
+    public void Dispose() => carrito.Cambio -= ActualizarCarrito;
+
+    private async Task PagarConMercadoPago()
+    {
+        if (ventaCreada is null || procesandoPago) return;
+        procesandoPago = true;
+        errorPago = null;
+        try
+        {
+            var inicio = await compraServicio.IniciarPagoAsync(ventaCreada.VentaId);
+            if (inicio.Exito && Uri.TryCreate(inicio.CheckoutUrl, UriKind.Absolute, out var url)
+                && (url.Scheme == Uri.UriSchemeHttps || url.IsLoopback)) Navigation.NavigateTo(url.ToString(), forceLoad: true);
+            else errorPago = inicio.Mensaje;
+        }
+        catch { errorPago = "No pudimos iniciar el pago. Volvé a intentarlo."; }
+        finally { procesandoPago = false; }
+    }
+}
