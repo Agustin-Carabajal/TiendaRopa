@@ -487,14 +487,15 @@ else
          $"{variante.ProductoColor} {variante.Marca} {variante.Talle} {variante.CodVariante} {string.Join(" ", variante.Etiquetas)}"
              .Contains(filtro.Trim(), StringComparison.OrdinalIgnoreCase)));
 
-    protected override async Task OnInitializedAsync()
-    {
-        await CargarCombos();
-        await CargarVentas();
-    }
-
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (firstRender)
+        {
+            await CargarCombos();
+            await CargarVentas();
+            StateHasChanged();
+        }
+
         if (string.IsNullOrWhiteSpace(errorModal))
         {
             errorModalEnfocado = null;
