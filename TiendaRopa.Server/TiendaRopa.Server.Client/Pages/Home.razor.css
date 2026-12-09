@@ -42,6 +42,7 @@
 .buscador-enviar:hover { background: #3a2d37; }
 .buscador-limpiar { background: transparent; border: 0; color: var(--suave); font-size: 1.5rem; line-height: 1; }
 .busqueda-sin-resultados { color: #9B3D52; flex-basis: 100%; font-size: .88rem; padding: .15rem 0 0 1.7rem; }
+.busqueda-cargando { color: var(--suave); flex-basis: 100%; font-size: .88rem; padding: .15rem 0 0 1.7rem; }
 .sugerencias-tienda { background: white; border: 1px solid var(--borde); border-radius: 14px; box-shadow: 0 12px 32px rgba(74,59,71,.15); left: 0; max-height: 380px; overflow-y: auto; position: absolute; right: 0; top: calc(100% + .45rem); }
 .sugerencia-tienda { align-items: center; background: white; border: 0; border-bottom: 1px solid rgba(74,59,71,.07); color: var(--tinta); display: flex; gap: .8rem; padding: .6rem .8rem; text-align: left; width: 100%; }
 .sugerencia-tienda:hover, .sugerencia-tienda.actual { background: #fff4f7; }
