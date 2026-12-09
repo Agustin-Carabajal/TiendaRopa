@@ -35,7 +35,9 @@ namespace TiendaRopa.Repositorio.Repositorios.ProductoRep
                     MarcaId = pc.MarcaId,
                     Proveedor = pc.Proveedor != null ? pc.Proveedor.RazonSocialProveedores : "Sin Proveedor",
                     ProveedorId = pc.ProveedorId,
-                    Estado = pc.EstadoRegistro
+                    Estado = pc.EstadoRegistro,
+                    Activo = context.Variantes.Any(v => v.ProductoColor != null && v.ProductoColor.ProductoId == pc.Id
+                        && v.EstadoRegistro == EstadoRegistro.activo && v.Activo)
                 })
                 .ToListAsync();
         }
@@ -55,7 +57,9 @@ namespace TiendaRopa.Repositorio.Repositorios.ProductoRep
                     MarcaId = pc.MarcaId,
                     Proveedor = pc.Proveedor != null ? pc.Proveedor.RazonSocialProveedores : "Sin Proveedor",
                     ProveedorId = pc.ProveedorId,
-                    Estado = pc.EstadoRegistro
+                    Estado = pc.EstadoRegistro,
+                    Activo = context.Variantes.Any(v => v.ProductoColor != null && v.ProductoColor.ProductoId == pc.Id
+                        && v.EstadoRegistro == EstadoRegistro.activo && v.Activo)
                 })
                 .ToListAsync();
         }
@@ -96,7 +100,9 @@ namespace TiendaRopa.Repositorio.Repositorios.ProductoRep
                     MarcaId = p.MarcaId,
                     Proveedor = p.Proveedor != null ? p.Proveedor.RazonSocialProveedores : "Sin Proveedor",
                     ProveedorId = p.ProveedorId,
-                    Estado = p.EstadoRegistro
+                    Estado = p.EstadoRegistro,
+                    Activo = context.Variantes.Any(v => v.ProductoColor != null && v.ProductoColor.ProductoId == p.Id
+                        && v.EstadoRegistro == EstadoRegistro.activo && v.Activo)
                 })
                 .FirstOrDefaultAsync();
         }

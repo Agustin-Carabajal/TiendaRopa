@@ -25,6 +25,7 @@ namespace TiendaRopa.Shared.DTO.Producto_y_mas
         public bool Activo { get; set; } = true;
 
 
+
      
 
         // ==========================================

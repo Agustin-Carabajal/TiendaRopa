@@ -198,8 +198,8 @@
                                 </div>
                                 <div class="col-md-6 mb-3 d-flex align-items-end shadow-none">
                                     <div class="form-check form-switch mb-2">
-                                        <input class="form-check-input" type="checkbox" id="checkActivoProd" @bind="nuevoProductoDto.Activo" disabled />
-                                        <label class="form-check-label" for="checkActivoProd">Publicado en la Web (próximamente)</label>
+                                        <input class="form-check-input" type="checkbox" id="checkActivoProd" @bind="nuevoProductoDto.Activo" />
+                                        <label class="form-check-label" for="checkActivoProd">Publicado en la web</label>
                                     </div>
                                 </div>
                                 <div class="col-12 mb-3">
@@ -362,8 +362,8 @@
                                 </div>
                                 <div class="col-md-6 mb-3 d-flex align-items-end shadow-none">
                                     <div class="form-check form-switch mb-2">
-                                        <input class="form-check-input" type="checkbox" id="checkActivoProdEdit" @bind="productoEditarDto.Activo" disabled />
-                                        <label class="form-check-label" for="checkActivoProdEdit">Publicado en la Web (próximamente)</label>
+                                        <input class="form-check-input" type="checkbox" id="checkActivoProdEdit" @bind="productoEditarDto.Activo" />
+                                        <label class="form-check-label" for="checkActivoProdEdit">Publicado en la web</label>
                                     </div>
                                 </div>
                                 <div class="col-12 mb-3">
@@ -751,7 +751,7 @@
             MarcaId = prod.MarcaId,
             DescripcionProducto = prod.Descripcion,
             ProveedorId = prod.ProveedorId,
-            Activo = true
+            Activo = prod.Activo
         };
 
         var respVariantes = await http.Get<List<VarianteMostrarDTO>>("api/Variante/lista-variantes-activas");

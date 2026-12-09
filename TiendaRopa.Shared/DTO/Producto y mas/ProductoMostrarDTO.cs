@@ -21,5 +21,6 @@ namespace TiendaRopa.Shared.DTO.Producto_y_mas
         public int? ProveedorId { get; set; }
 
         public EstadoRegistro Estado { get; set; }
+        public bool Activo { get; set; }
     }
 }

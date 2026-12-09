@@ -81,6 +81,10 @@
                     <button class="buscador-limpiar" @onclick="LimpiarBusqueda" aria-label="Limpiar búsqueda">×</button>
                 }
                 <button class="buscador-enviar" @onclick="Buscar" aria-label="Buscar">Buscar</button>
+                @if (!cargandoCatalogo && catalogo is { Variantes.Count: 0 } && !string.IsNullOrWhiteSpace(textoBusqueda))
+                {
+                    <span class="busqueda-sin-resultados" role="status">No se encontraron coincidencias para “@textoBusqueda”.</span>
+                }
                 @if (sugerencias.Count > 0)
                 {
                     <div class="sugerencias-tienda" role="listbox">
@@ -130,7 +134,7 @@
                     }
                     else if (catalogo.Variantes.Count == 0)
                     {
-                        <div class="catalogo-vacio"><i class="bi bi-search"></i><h3>No encontramos productos</h3><p>Probá cambiando la búsqueda o quitando algún filtro.</p></div>
+                        <div class="catalogo-vacio"><i class="bi bi-search"></i><h3>@(string.IsNullOrWhiteSpace(textoBusqueda) ? "No encontramos productos" : "No se encontraron coincidencias")</h3><p>Probá cambiando la búsqueda o quitando algún filtro.</p></div>
                     }
                     else
                     {

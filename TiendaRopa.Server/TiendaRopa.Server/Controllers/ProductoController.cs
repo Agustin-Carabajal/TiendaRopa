@@ -100,7 +100,7 @@ namespace TiendaRopa.Server.Controllers
                     DescripcionProducto = dto.DescripcionProducto,
                     MarcaId = dto.MarcaId,
                     ProveedorId = dto.ProveedorId,
-                    EstadoRegistro = dto.Activo ? EstadoRegistro.activo : EstadoRegistro.inactivo
+                    EstadoRegistro = EstadoRegistro.activo
 
                     // Si maneja 'Activo' u otros campos base, los asignas aquí
                 };
@@ -134,7 +134,8 @@ namespace TiendaRopa.Server.Controllers
                             Stock = varianteDto.Stock,
                             PrecioVenta = varianteDto.PrecioVenta,
                             CodVariante = varianteDto.CodVariante,
-                            EstadoRegistro = EstadoRegistro.activo 
+                            EstadoRegistro = EstadoRegistro.activo,
+                            Activo = dto.Activo
                         };
 
                         context.Variantes.Add(nuevaVariante);
@@ -183,7 +184,7 @@ namespace TiendaRopa.Server.Controllers
                 producto.DescripcionProducto = dto.DescripcionProducto;
                 producto.MarcaId = dto.MarcaId;
                 producto.ProveedorId = dto.ProveedorId;
-                producto.EstadoRegistro = dto.Activo ? EstadoRegistro.activo : EstadoRegistro.inactivo;
+                producto.EstadoRegistro = EstadoRegistro.activo;
 
                 // 2. Traer los ProductoColor y Variantes que YA existen para este producto
                 var coloresExistentes = await context.ProductosColores
@@ -223,7 +224,8 @@ namespace TiendaRopa.Server.Controllers
                                 Stock = varianteDto.Stock,
                                 PrecioVenta = varianteDto.PrecioVenta,
                                 CodVariante = varianteDto.CodVariante,
-                                EstadoRegistro = EstadoRegistro.activo
+                                EstadoRegistro = EstadoRegistro.activo,
+                                Activo = dto.Activo
                             };
                             context.Variantes.Add(varianteNueva);
                             asignacionesEtiquetas.Add((varianteNueva, varianteDto.EtiquetaIds ?? new List<int>()));
@@ -263,6 +265,7 @@ namespace TiendaRopa.Server.Controllers
                                 varianteExistente.PrecioVenta = varianteDto.PrecioVenta;
                                 varianteExistente.CodVariante = varianteDto.CodVariante;
                                 varianteExistente.EstadoRegistro = EstadoRegistro.activo;
+                                varianteExistente.Activo = dto.Activo;
                                 asignacionesEtiquetas.Add((varianteExistente, varianteDto.EtiquetaIds ?? new List<int>()));
                             }
                         }
