@@ -74,7 +74,7 @@
 
             <div class="buscador-tienda">
                 <i class="bi bi-search" aria-hidden="true"></i>
-                <input value="@textoBusqueda" @oninput="AlEscribirBusqueda" @onkeydown="TeclaBusqueda"
+                <input @bind="textoBusqueda" @bind:event="oninput" @bind:after="AlEscribirBusqueda" @onkeydown="TeclaBusqueda"
                        placeholder="Buscar prendas, marcas, colores..." aria-label="Buscar productos" autocomplete="off" />
                 @if (!string.IsNullOrWhiteSpace(textoBusqueda))
                 {
@@ -250,9 +250,8 @@
         finally { if (solicitudActual == solicitudCatalogo) cargandoCatalogo = false; }
     }
 
-    private Task AlEscribirBusqueda(ChangeEventArgs args)
+    private Task AlEscribirBusqueda()
     {
-        textoBusqueda = args.Value?.ToString() ?? string.Empty;
         pagina = 1;
         sugerenciaCts?.Cancel();
         sugerenciaCts = null;
@@ -275,6 +274,12 @@
             return Task.CompletedTask;
         }
 
+        if (texto.Length == 1)
+        {
+            esperandoBusqueda = false;
+            return Task.CompletedTask;
+        }
+
         esperandoBusqueda = true;
         var busqueda = new CancellationTokenSource();
         busquedaCts = busqueda;
@@ -286,7 +291,7 @@
     {
         try
         {
-            await Task.Delay(350, cts.Token);
+            await Task.Delay(600, cts.Token);
             if (cts.IsCancellationRequested || !ReferenceEquals(busquedaCts, cts)) return;
             esperandoBusqueda = false;
             textoBusquedaAplicada = texto;
@@ -305,7 +310,7 @@
     {
         try
         {
-            await Task.Delay(180, cts.Token);
+            await Task.Delay(250, cts.Token);
             var respuesta = await http.Get<List<VarianteCatalogoTiendaDTO>>(
                 $"api/tienda/sugerencias?texto={Uri.EscapeDataString(texto)}");
             if (!cts.IsCancellationRequested && !respuesta.Error)
