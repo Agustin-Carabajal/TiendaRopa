@@ -1,0 +1,58 @@
+.modal-recepcion-scroll {
+    inset: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: .75rem 0;
+}
+
+.modal-recepcion-scroll .modal-dialog {
+    margin: 0 auto;
+}
+
+.modal-recepcion-scroll .modal-content {
+    display: flex;
+    max-height: calc(100dvh - 1.5rem);
+    min-height: 0;
+}
+
+.modal-recepcion-scroll form {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.modal-recepcion-scroll .modal-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.recepcion-variantes-scroll {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.recepcion-variantes-scroll table {
+    min-width: 850px;
+}
+
+@media (max-width: 640px) {
+    .modal-recepcion-scroll {
+        padding: .5rem 0;
+    }
+
+    .modal-recepcion-scroll .modal-dialog {
+        margin: 0 auto;
+        max-width: calc(100vw - 1rem);
+        width: calc(100vw - 1rem);
+    }
+
+    .modal-recepcion-scroll .modal-content {
+        max-height: calc(100dvh - 1rem);
+    }
+}

@@ -255,7 +255,7 @@
         textoBusqueda = args.Value?.ToString() ?? string.Empty;
         pagina = 1;
         sugerenciaCts?.Cancel();
-        sugerenciaCts?.Dispose();
+        sugerenciaCts = null;
         sugerencias.Clear();
         indiceSugerencia = -1;
 
@@ -268,7 +268,7 @@
         }
 
         busquedaCts?.Cancel();
-        busquedaCts?.Dispose();
+        busquedaCts = null;
         if (string.Equals(texto, textoBusquedaAplicada.Trim(), StringComparison.OrdinalIgnoreCase))
         {
             esperandoBusqueda = false;
@@ -294,6 +294,11 @@
             await CargarCatalogoAsync();
         }
         catch (OperationCanceledException) { }
+        finally
+        {
+            if (ReferenceEquals(busquedaCts, cts)) busquedaCts = null;
+            cts.Dispose();
+        }
     }
 
     private async Task CargarSugerenciasAsync(string texto, CancellationTokenSource cts)
@@ -315,6 +320,11 @@
         }
         catch (OperationCanceledException) { }
         catch (Exception) { }
+        finally
+        {
+            if (ReferenceEquals(sugerenciaCts, cts)) sugerenciaCts = null;
+            cts.Dispose();
+        }
     }
 
     private async Task TeclaBusqueda(KeyboardEventArgs args)
@@ -337,8 +347,10 @@
     private async Task Buscar()
     {
         busquedaCts?.Cancel();
+        busquedaCts = null;
         esperandoBusqueda = false;
         sugerenciaCts?.Cancel();
+        sugerenciaCts = null;
         sugerencias.Clear();
         pagina = 1;
         textoBusquedaAplicada = textoBusqueda.Trim();
@@ -348,8 +360,10 @@
     private async Task LimpiarBusqueda()
     {
         busquedaCts?.Cancel();
+        busquedaCts = null;
         esperandoBusqueda = false;
         sugerenciaCts?.Cancel();
+        sugerenciaCts = null;
         textoBusqueda = string.Empty;
         textoBusquedaAplicada = string.Empty;
         sugerencias.Clear();
@@ -399,9 +413,9 @@
     public void Dispose()
     {
         busquedaCts?.Cancel();
-        busquedaCts?.Dispose();
+        busquedaCts = null;
         sugerenciaCts?.Cancel();
-        sugerenciaCts?.Dispose();
+        sugerenciaCts = null;
     }
 
     private enum TipoFiltro { Etiqueta, Marca, Color }

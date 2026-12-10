@@ -98,8 +98,8 @@
 
 @if (mostrarModalRecepcion)
 {
-    <div class="modal fade show d-block modal-fb" tabindex="-1" role="dialog" aria-modal="true">
-        <div class="modal-dialog modal-dialog-centered modal-xl modal-dialog-scrollable">
+    <div class="modal fade show d-block modal-fb modal-recepcion-scroll" tabindex="-1" role="dialog" aria-modal="true">
+        <div class="modal-dialog modal-xl modal-dialog-scrollable">
             <div class="modal-content">
                 <div class="modal-header modal-header-agregar">
                     <h5 class="modal-title">Registrar recepción de mercadería</h5>
@@ -160,7 +160,7 @@
                         else if (itemsPendientes != null && itemsPendientes.Any())
                         {
                             <h6 class="mb-3">Variantes del pedido</h6>
-                            <div class="table-responsive">
+                            <div class="table-responsive recepcion-variantes-scroll">
                                 <table class="table table-hover align-middle">
                                     <thead>
                                         <tr>
