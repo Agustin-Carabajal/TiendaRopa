@@ -6,6 +6,7 @@
 @implements IDisposable
 @inject CarritoMemoriaServicio carrito
 @inject IJSRuntime JS
+@inject NavigationManager NavigationManager
 
 <div class="tienda-layout-shell">
     <header class="tienda-header">
@@ -37,8 +38,8 @@
                         </form>
                     </Authorized>
                     <NotAuthorized>
-                        <a href="/Account/Login"><i class="bi bi-person"></i> Ingresar</a>
-                        <a href="/Account/Register" class="tienda-registro">Crear cuenta</a>
+                        <a href="@(RutaAcceso("Account/Login"))"><i class="bi bi-person"></i> Ingresar</a>
+                        <a href="@(RutaAcceso("Account/Register"))" class="tienda-registro">Crear cuenta</a>
                     </NotAuthorized>
                 </AuthorizeView>
                 <AuthorizeView Roles="Admin">
@@ -50,7 +51,19 @@
         </div>
     </header>
 
-    <div class="tienda-layout-body">@Body</div>
+    <div class="tienda-layout-body">
+        @if (EsPaginaCarrito && !carritoListo)
+        {
+            <div class="tienda-carrito-cargando" role="status" aria-live="polite">
+                <span class="tienda-carrito-spinner" aria-hidden="true"></span>
+                <p>Estamos recuperando tu carrito guardado...</p>
+            </div>
+        }
+        else
+        {
+            @Body
+        }
+    </div>
 
     <footer class="tienda-footer">
         <span>Frida Boutique</span>
@@ -62,6 +75,8 @@
     private const string ClaveCarrito = "frida-carrito-temporal";
     private static readonly TimeSpan DuracionCarrito = TimeSpan.FromHours(24);
     private bool carritoListo;
+    private bool EsPaginaCarrito => NavigationManager.ToBaseRelativePath(NavigationManager.Uri)
+        .Split('?', '#')[0].Trim('/').Equals("carrito", StringComparison.OrdinalIgnoreCase);
 
     protected override void OnInitialized() => carrito.Cambio += ActualizarCarrito;
 
@@ -126,6 +141,11 @@
         };
         return JS.InvokeVoidAsync("localStorage.setItem", ClaveCarrito, JsonSerializer.Serialize(persistido)).AsTask();
     }
+
+    private string RutaAcceso(string destino)
+        => carrito.Lineas.Count > 0
+            ? $"/{destino}?returnUrl=%2Fcarrito"
+            : $"/{destino}";
 
     private sealed class CarritoPersistido
     {
