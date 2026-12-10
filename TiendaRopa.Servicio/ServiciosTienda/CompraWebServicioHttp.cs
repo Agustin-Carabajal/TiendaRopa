@@ -24,7 +24,7 @@ public sealed class CompraWebServicioHttp(HttpClient http) : ICompraWebServicio
         try
         {
             using var response = await http.PostAsJsonAsync("api/tienda/ventas", request);
-            if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+            if (response.StatusCode == HttpStatusCode.Unauthorized)
                 return new ResultadoCompraWebDTO
                 {
                     CodigoHttp = (int)response.StatusCode,
@@ -42,8 +42,8 @@ public sealed class CompraWebServicioHttp(HttpClient http) : ICompraWebServicio
             return new ResultadoCompraWebDTO
             {
                 CodigoHttp = (int)response.StatusCode,
-                RequiereInicioSesion = response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden,
-                Mensaje = response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden
+                RequiereInicioSesion = response.StatusCode == HttpStatusCode.Unauthorized,
+                Mensaje = response.StatusCode == HttpStatusCode.Unauthorized
                     ? "Para confirmar el pedido, primero iniciá sesión o creá tu cuenta."
                     : "No pudimos registrar el pedido. Volvé a intentar."
             };
