@@ -241,9 +241,13 @@
         .Where(r => !fechaDesde.HasValue || r.FechaDeEntrega.Date >= fechaDesde.Value.Date)
         .Where(r => !fechaHasta.HasValue || r.FechaDeEntrega.Date <= fechaHasta.Value.Date);
 
-    protected override async Task OnInitializedAsync()
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (!firstRender)
+            return;
+
         await CargarRecepciones();
+        StateHasChanged();
     }
 
     private async Task CargarRecepciones()
@@ -255,6 +259,8 @@
         }
         catch (Exception ex)
         {
+            listaRecepciones = new();
+            pedidosDisponibles = new();
             mensajeError = $"Error al cargar las recepciones: {ex.Message}";
         }
     }

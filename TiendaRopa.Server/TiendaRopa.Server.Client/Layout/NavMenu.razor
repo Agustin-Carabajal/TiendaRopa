@@ -14,7 +14,7 @@
     <nav class="nav flex-column">
         <div class="nav-item px-3">
             <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
-                <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Home
+                <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Inicio
             </NavLink>
         </div>
 
@@ -85,9 +85,9 @@
                         <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Usuarios
                     </NavLink>
                 </div>
-                <div class="nav-item px-3">
+                <div class="nav-item nav-item-configuracion px-3">
                     <NavLink class="nav-link" href="admin/tienda/configuracion">
-                        <span class="bi bi-shop-nav-menu" aria-hidden="true"></span> Configuración tienda web
+                        <span class="bi bi-gear-nav-menu" aria-hidden="true"></span><span>Configuración web</span>
                     </NavLink>
                 </div>
             </Authorized>
@@ -105,7 +105,7 @@
                         <AntiforgeryToken />
                         <input type="hidden" name="ReturnUrl" value="@currentUrl" />
                         <button type="submit" class="nav-link">
-                            <span class="bi bi-arrow-bar-left-nav-menu" aria-hidden="true"></span> Logout
+                            <span class="bi bi-arrow-bar-left-nav-menu" aria-hidden="true"></span> Cerrar sesión
                         </button>
                     </form>
                 </div>
@@ -113,12 +113,12 @@
             <NotAuthorized>
                 <div class="nav-item px-3">
                     <NavLink class="nav-link" href="Account/Register">
-                        <span class="bi bi-person-nav-menu" aria-hidden="true"></span> Register
+                        <span class="bi bi-person-nav-menu" aria-hidden="true"></span> Registrarse
                     </NavLink>
                 </div>
                 <div class="nav-item px-3">
                     <NavLink class="nav-link" href="Account/Login">
-                        <span class="bi bi-person-badge-nav-menu" aria-hidden="true"></span> Login
+                        <span class="bi bi-person-badge-nav-menu" aria-hidden="true"></span> Iniciar sesión
                     </NavLink>
                 </div>
             </NotAuthorized>

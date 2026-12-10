@@ -9,6 +9,7 @@ using TiendaRopa.Shared.DTO.Proveedor;
 namespace TiendaRopa.Server.Controllers
 {
     [ApiController]
+    [Authorize(Roles = "Admin")]
     [Route("api/[controller]")]
     public class RecepcionesController : ControllerBase
     {
@@ -21,7 +22,6 @@ namespace TiendaRopa.Server.Controllers
             _repository = repository;
         }
 
-        [Authorize(Roles = "Admin")]
         [HttpGet]
         public async Task<ActionResult<IEnumerable<RecepcionDto>>> Get()
         {
@@ -97,7 +97,6 @@ namespace TiendaRopa.Server.Controllers
             }
         }
 
-        [Authorize(Roles = "Admin")]
         [HttpGet("pendientes/{pedidoId}")]
         public async Task<ActionResult<IEnumerable<ItemPedidoPendienteDTO>>> GetPendientes(int pedidoId)
         {

@@ -7,6 +7,7 @@ using TiendaRopa.Shared.DTO.Proveedor;
 namespace TiendaRopa.Server.Controllers
 {
     [ApiController]
+    [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Admin")]
     [Route("api/[controller]")]
     public class DetallesRecepcionesController : ControllerBase
     {
