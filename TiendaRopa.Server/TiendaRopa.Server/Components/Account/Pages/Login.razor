@@ -124,13 +124,15 @@
         {
             Logger.LogInformation("User logged in.");
             var usuario = await UserManager.FindByEmailAsync(Input.Email);
-            if (usuario is not null && await UserManager.IsInRoleAsync(usuario, "Admin"))
-            {
-                RedirectManager.RedirectTo("/admin/ventas");
-            }
-            else
+            var esAdministrador = usuario is not null && await UserManager.IsInRoleAsync(usuario, "Admin");
+            if (!string.IsNullOrWhiteSpace(ReturnUrl))
             {
                 RedirectManager.RedirectTo(ReturnUrl);
+            }
+            else if (esAdministrador) RedirectManager.RedirectTo("/admin/ventas");
+            else
+            {
+                RedirectManager.RedirectTo(null);
             }
         }
         else if (result.RequiresTwoFactor)

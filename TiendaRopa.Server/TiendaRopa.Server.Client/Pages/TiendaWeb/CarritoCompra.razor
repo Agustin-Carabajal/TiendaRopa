@@ -44,7 +44,12 @@
         }
         else if (carrito.Lineas.Count == 0)
         {
-            <section class="carrito-vacio"><i class="bi bi-bag"></i><h2>Tu carrito está vacío</h2><p>Elegí una prenda y la guardamos acá mientras navegás.</p><a href="/" class="carrito-accion">Ver productos</a></section>
+            <section class="carrito-vacio">
+                <i class="bi bi-bag"></i>
+                <h2>Tu carrito está vacío</h2>
+                <p>Elegí una prenda y la guardamos acá mientras navegás.</p>
+                <a href="/" class="carrito-accion">Ver productos</a>
+            </section>
         }
         else
         {
@@ -101,7 +106,7 @@
                         <div class="carrito-error" role="alert">@error</div>
                         @if (requiereInicioSesion)
                         {
-                            <p>Iniciá sesión o creá tu cuenta en otra pestaña. Este carrito seguirá abierto mientras no cierres esta pestaña.</p>
+                            <p>Tu carrito queda guardado en este navegador por 24 horas. Iniciá sesión o creá tu cuenta y volverás acá para continuar.</p>
                             <a href="/Account/Login?returnUrl=%2Fcarrito">Iniciar sesión</a>
                             <a href="/Account/Register?returnUrl=%2Fcarrito">Crear cuenta</a>
                         }
