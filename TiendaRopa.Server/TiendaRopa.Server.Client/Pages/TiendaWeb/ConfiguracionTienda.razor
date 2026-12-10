@@ -7,6 +7,7 @@
 @using TiendaRopa.Shared.ENUM
 @using TiendaRopa.Servicio.ServiciosTienda
 @inject IConfiguracionTiendaServicio configuracionTienda
+@implements IDisposable
 
 <div class="configuracion-tienda-page">
     <div class="container-fluid mt-4">
@@ -23,7 +24,10 @@
 
         @if (!string.IsNullOrWhiteSpace(mensaje))
         {
-            <div class="alerta-fb @(esError ? "alerta-fb-error" : "alerta-fb-info")" role="status">@mensaje</div>
+            <div class="aviso-configuracion @(esError ? "aviso-error" : "aviso-exito")" role="@(esError ? "alert" : "status")">
+                <i class="bi @(esError ? "bi-exclamation-circle-fill" : "bi-check-circle-fill")" aria-hidden="true"></i>
+                <span>@mensaje</span>
+            </div>
         }
 
         <div class="config-tabs mb-4" role="tablist" aria-label="Configuración de la tienda">
@@ -187,6 +191,7 @@
     private bool guardando;
     private bool mostrarFormBanner;
     private bool editandoBanner;
+    private CancellationTokenSource? avisoCts;
 
     protected override async Task OnInitializedAsync() => await CargarDatos();
 
@@ -353,8 +358,38 @@
 
     private void MostrarMensaje(string texto, bool error = false)
     {
+        avisoCts?.Cancel();
+        var cts = new CancellationTokenSource();
+        avisoCts = cts;
         mensaje = texto;
         esError = error;
+        _ = OcultarAvisoAsync(cts);
+    }
+
+    private async Task OcultarAvisoAsync(CancellationTokenSource cts)
+    {
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(5), cts.Token);
+            await InvokeAsync(() =>
+            {
+                if (ReferenceEquals(avisoCts, cts))
+                {
+                    mensaje = null;
+                    StateHasChanged();
+                }
+            });
+        }
+        catch (OperationCanceledException) { }
+        catch (ObjectDisposedException) { }
+        finally { cts.Dispose(); }
+    }
+
+    public void Dispose()
+    {
+        avisoCts?.Cancel();
+        avisoCts?.Dispose();
+        avisoCts = null;
     }
 
     private void MostrarErrorBanner(string texto)

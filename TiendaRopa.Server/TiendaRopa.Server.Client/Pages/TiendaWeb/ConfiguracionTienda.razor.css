@@ -45,6 +45,27 @@
 
 .texto-suave { color: var(--ink-soft); }
 
+.aviso-configuracion {
+    align-items: center;
+    animation: aviso-entrada .25s ease-out;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    box-shadow: 0 4px 14px rgba(74, 59, 71, .12);
+    display: flex;
+    gap: .75rem;
+    margin-bottom: 1.25rem;
+    padding: .9rem 1.1rem;
+}
+
+.aviso-configuracion i { font-size: 1.25rem; }
+.aviso-exito { background: #e2f3eb; border-color: #a9d8bf; color: #24583e; }
+.aviso-error { background: #fff0f0; border-color: #e8b5b5; color: #8b3038; }
+
+@keyframes aviso-entrada {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
 .titulo-seccion {
     border-bottom: 2px solid var(--color2);
     color: var(--ink);

@@ -162,22 +162,55 @@
 
 .tienda-footer {
     align-items: center;
-    border-top: 1px solid rgba(74, 59, 71, .1);
-    color: #7A6A77;
+    background: linear-gradient(120deg, #FDE7EE 0%, #FAD2E1 55%, #FDE2E4 100%);
+    color: #655763;
     display: flex;
-    font-size: .85rem;
+    flex-wrap: wrap;
+    gap: 1.5rem 3rem;
     justify-content: space-between;
-    margin: 0 auto;
-    max-width: 1500px;
-    padding: 1.5rem clamp(1rem, 4vw, 3.5rem);
+    padding: 2rem clamp(1rem, 5vw, 4rem);
 }
 
-.tienda-footer span:first-child {
+.tienda-footer-marca {
+    display: flex;
+    flex-direction: column;
+    gap: .3rem;
+}
+
+.tienda-footer-nombre {
     color: #4A3B47;
     font-family: Georgia, "Times New Roman", serif;
-    font-size: 1.1rem;
+    font-size: 1.45rem;
     font-style: italic;
 }
+
+.tienda-footer-frase { font-size: .88rem; }
+
+.tienda-footer-contactos {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: .6rem;
+}
+
+.tienda-footer-contactos a,
+.tienda-footer-contacto-pendiente {
+    align-items: center;
+    background: rgba(255, 255, 255, .58);
+    border: 1px solid rgba(155, 61, 82, .15);
+    border-radius: 999px;
+    color: #654956;
+    display: inline-flex;
+    font-size: .88rem;
+    gap: .5rem;
+    padding: .65rem .9rem;
+    text-decoration: none;
+}
+
+.tienda-footer-contactos a { transition: background-color .16s ease, transform .16s ease; }
+.tienda-footer-contactos a:hover { background: #fff; color: #9B3D52; transform: translateY(-2px); }
+.tienda-footer-contactos i { color: #9B3D52; font-size: 1.1rem; }
+.tienda-footer-contacto-pendiente { opacity: .75; }
 
 @media (max-width: 740px) {
     .tienda-header-inner {
@@ -203,6 +236,17 @@
     .tienda-footer {
         align-items: flex-start;
         flex-direction: column;
-        gap: .4rem;
+        gap: 1rem;
+    }
+
+    .tienda-footer-contactos {
+        align-items: stretch;
+        flex-direction: column;
+        width: 100%;
+    }
+
+    .tienda-footer-contactos a,
+    .tienda-footer-contacto-pendiente {
+        width: 100%;
     }
 }
