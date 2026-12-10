@@ -16,14 +16,20 @@
             </NavLink>
             <nav class="tienda-nav" aria-label="Navegación de la tienda">
                 <NavLink href="/" Match="NavLinkMatch.All">Inicio</NavLink>
-                <a href="/#productos">Productos</a>
                 <NavLink href="/carrito"><i class="bi bi-bag"></i> Carrito (@carrito.CantidadTotal)</NavLink>
             </nav>
             <div class="tienda-header-cuenta">
                 <AuthorizeView>
-                    <Authorized>
-                        <span class="tienda-saludo">Hola, @context.User.Identity?.Name</span>
-                        <a href="/Account/Manage"><i class="bi bi-person-circle"></i> Mi cuenta</a>
+                    <Authorized Context="sesion">
+                        <span class="tienda-saludo">Hola, @sesion.User.Identity?.Name</span>
+                        <AuthorizeView Roles="Admin">
+                            <Authorized>
+                                <a class="tienda-admin-principal" href="/admin/ventas"><i class="bi bi-speedometer2"></i> Administración</a>
+                            </Authorized>
+                            <NotAuthorized>
+                                <a href="/Account/Manage"><i class="bi bi-person-circle"></i> Mi cuenta</a>
+                            </NotAuthorized>
+                        </AuthorizeView>
                         <form action="/Account/Logout" method="post">
                             <AntiforgeryToken />
                             <input type="hidden" name="ReturnUrl" value="/" />
