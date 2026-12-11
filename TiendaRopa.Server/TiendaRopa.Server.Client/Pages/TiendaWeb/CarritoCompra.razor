@@ -7,6 +7,7 @@
 @using TiendaRopa.Server.Client.Layout
 @using TiendaRopa.Servicio.ServiciosTienda
 @using TiendaRopa.Shared.DTO.TiendaWeb
+@using TiendaRopa.Shared.ENUM
 @inject CarritoMemoriaServicio carrito
 @inject ICompraWebServicio compraServicio
 @inject NavigationManager Navigation
@@ -26,12 +27,16 @@
                 <h2>Recibimos tu pedido</h2>
                 <p>Pedido #@ventaCreada.VentaId · @ventaCreada.Estado · @ventaCreada.Monto.ToString("C2", cultura)</p>
                 <p>El pago y la coordinación de entrega o retiro se confirmarán con vos.</p>
-                @if (ventaCreada.Estado != "Completada")
+                @if (ventaCreada.Estado == EstadosVenta.PendienteDePago)
                 {
                     <button class="carrito-accion" disabled="@procesandoPago" @onclick="PagarConMercadoPago">
                         @(procesandoPago ? "Conectando con Mercado Pago..." : "Pagar con Mercado Pago")
                     </button>
                     @if (!string.IsNullOrWhiteSpace(errorPago)) { <p class="carrito-error" role="alert">@errorPago</p> }
+                }
+                else if (ventaCreada.Estado == EstadosVenta.Incompleta)
+                {
+                    <p>El plazo para pagar venció y el pedido se marcó como incompleto. Si todavía querés comprar estos artículos, agregalos nuevamente al carrito.</p>
                 }
                 else { <p>Pago confirmado. ¡Gracias por tu compra!</p> }
                 <div class="carrito-whatsapp">

@@ -12,14 +12,14 @@ public sealed class CompraWebProcesador(AppDbContext db, ITiendaCatalogoReposito
     public async Task<ResultadoCompraWebDTO> CrearAsync(string? usuarioId, CompraWebCrearDTO request)
     {
         if (string.IsNullOrWhiteSpace(usuarioId))
-            return Error(401, "Para confirmar el pedido, iniciÃ¡ sesiÃ³n o creÃ¡ tu cuenta.", true);
-        if (request.Items is not { Count: > 0 }) return Error(400, "El carrito estÃ¡ vacÃ­o.");
+            return Error(401, "Para confirmar el pedido, iniciá sesión o creá tu cuenta.", true);
+        if (request.Items is not { Count: > 0 }) return Error(400, "El carrito está vacío.");
         if (request.Items.GroupBy(x => x.VarianteId).Any(g => g.Count() > 1))
             return Error(400, "El carrito contiene una variante repetida.");
         if (request.RequiereEnvio && string.IsNullOrWhiteSpace(request.DireccionEnvio))
-            return Error(400, "IngresÃ¡ la direcciÃ³n donde querÃ©s recibir el pedido.");
+            return Error(400, "Ingresá la dirección donde querés recibir el pedido.");
         if (request.DireccionEnvio?.Length > 200)
-            return Error(400, "La direcciÃ³n no puede superar los 200 caracteres.");
+            return Error(400, "La dirección no puede superar los 200 caracteres.");
 
         await using var transaccion = await db.Database.BeginTransactionAsync();
         var cliente = await db.Clientes.FirstOrDefaultAsync(c => c.ApplicationUserId == usuarioId);
@@ -67,7 +67,7 @@ public sealed class CompraWebProcesador(AppDbContext db, ITiendaCatalogoReposito
             if (item.VarianteId <= 0 || item.Cantidad is < 1 or > 100)
             {
                 await transaccion.RollbackAsync();
-                return Error(400, "El artÃ­culo o la cantidad no son vÃ¡lidos.");
+                return Error(400, "El artí­culo o la cantidad no son válidos.");
             }
 
             var producto = await catalogo.ObtenerDetallePorVarianteAsync(item.VarianteId);
@@ -75,7 +75,7 @@ public sealed class CompraWebProcesador(AppDbContext db, ITiendaCatalogoReposito
             if (producto == null || variante == null)
             {
                 await transaccion.RollbackAsync();
-                return Error(409, $"El artÃ­culo {item.VarianteId} ya no estÃ¡ disponible.");
+                return Error(409, $"El artí­culo {item.VarianteId} ya no está disponible.");
             }
 
             var actualizado = await db.Variantes
@@ -86,7 +86,7 @@ public sealed class CompraWebProcesador(AppDbContext db, ITiendaCatalogoReposito
             if (actualizado != 1)
             {
                 await transaccion.RollbackAsync();
-                return Error(409, $"No hay stock suficiente para {producto.Nombre}, color {variante.Color}, talle {variante.Talle}. ActualizÃ¡ el carrito.");
+                return Error(409, $"No hay stock suficiente para {producto.Nombre}, color {variante.Color}, talle {variante.Talle}. Actualizá el carrito.");
             }
 
             var precioUnitario = variante.PrecioOferta ?? variante.Precio;

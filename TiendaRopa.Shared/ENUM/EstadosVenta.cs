@@ -9,5 +9,6 @@ namespace TiendaRopa.Shared.ENUM
         public const string Completada = "Completada";
         public const string PendienteDePago = "Pendiente de pago";
         public const string Anulada = "Anulada";
+        public const string Incompleta = "Incompleta";
     }
 }

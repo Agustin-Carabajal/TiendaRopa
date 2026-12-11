@@ -85,7 +85,8 @@ else
                 @foreach (var v in VentasFiltradas)
                 {
                     var anulada = v.Estado == EstadosVenta.Anulada;
-                    <tr class="@(anulada ? "text-muted" : "")">
+                    var incompleta = v.Estado == EstadosVenta.Incompleta;
+                    <tr class="@(anulada || incompleta ? "text-muted" : "")">
                         <td>@v.Id</td>
                         <td>@v.FechaHora.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
                         <td>@(v.Canal == CanalVenta.Web ? "Web" : "Presencial")</td>
@@ -95,7 +96,7 @@ else
                         <td class="text-end">@v.CantidadArticulos</td>
                         <td class="text-end">$@v.Monto.ToString("N2")</td>
                         <td>
-                            <span class="badge @(anulada ? "bg-secondary" : "bg-success")">@v.Estado</span>
+                            <span class="badge @(v.Estado == EstadosVenta.Completada ? "bg-success" : anulada || incompleta ? "bg-secondary" : "bg-warning text-dark")">@v.Estado</span>
                         </td>
                         <td>@EstadoEnvioTexto(v.EstadoEnvio, v.Canal)</td>
                         <td>
@@ -106,7 +107,7 @@ else
             </tbody>
             <tfoot>
                 <tr class="table-light fw-bold">
-                    <td colspan="7" class="text-end">Total (sin anuladas)</td>
+                    <td colspan="7" class="text-end">Total vendido (solo completadas)</td>
                     <td class="text-end">$@TotalVendido.ToString("N2")</td>
                     <td colspan="2"></td>
                 </tr>
@@ -476,7 +477,7 @@ else
         venta.Cliente.Contains(nombreCliente.Trim(), StringComparison.OrdinalIgnoreCase));
 
     private decimal TotalVendido => VentasFiltradas
-        .Where(venta => venta.Estado != EstadosVenta.Anulada)
+        .Where(venta => venta.Estado == EstadosVenta.Completada)
         .Sum(venta => venta.Monto);
 
     private VarianteMostrarDTO? VarianteSeleccionada => variantes.FirstOrDefault(variante => variante.Id == varianteId);

@@ -90,6 +90,7 @@ builder.Services.AddScoped<IPromocionRepositorio, PromocionRepositorio>();
 builder.Services.AddScoped<ITiendaCatalogoRepositorio, TiendaCatalogoRepositorio>();
 builder.Services.AddScoped<CompraWebProcesador>();
 builder.Services.AddScoped<PagoMercadoPagoServicio>();
+builder.Services.AddHostedService<ExpiracionVentasWebServicio>();
 builder.Services.AddScoped<ICompraWebServicio, CompraWebServicioServidor>();
 builder.Services.AddScoped<IConfiguracionTiendaServicio, ConfiguracionTiendaServidorServicio>();
 builder.Services.AddScoped<CarritoMemoriaServicio>();
